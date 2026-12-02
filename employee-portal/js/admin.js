@@ -7,6 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
   Utils.setupNavbar();
   Utils.initModals();
 
+  const tr = (k, fb, vars) => (typeof I18n !== "undefined" ? I18n.t(k, vars) : fb);
+  const pick = (obj, thKey, myKey) => (typeof I18n !== "undefined" ? I18n.pick(obj, thKey, myKey) : (obj && obj[thKey]) || "");
+
   const currentAdmin = Auth.getUser();
   const adminId = currentAdmin ? currentAdmin.employeeId : "Admin";
 
@@ -104,12 +107,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const q = (searchAdminNews ? searchAdminNews.value : "").toLowerCase().trim();
     const filtered = adminNewsList.filter(n =>
       !q || (n.title && n.title.toLowerCase().includes(q)) ||
+      (n.titleMy && n.titleMy.toLowerCase().includes(q)) ||
       (n.category && n.category.toLowerCase().includes(q)) ||
-      (n.detail && n.detail.toLowerCase().includes(q))
+      (n.detail && n.detail.toLowerCase().includes(q)) ||
+      (n.detailMy && n.detailMy.toLowerCase().includes(q))
     );
 
     if (filtered.length === 0) {
-      newsTableBody.innerHTML = `<tr><td colspan="6" class="empty-state animate-fade-in">ไม่พบข้อมูลข่าวสาร</td></tr>`;
+      newsTableBody.innerHTML = `<tr><td colspan="6" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_news_empty", "ไม่พบข้อมูลข่าวสาร"))}</td></tr>`;
       return;
     }
 
@@ -117,13 +122,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const isActive = (item.status || "Active").toLowerCase() === "active";
       const statusBadge = isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Inactive</span>';
       const delay = Math.min(idx * 0.04, 0.3);
+      const primaryTitle = pick(item, "title", "titleMy");
+      const primaryDetail = pick(item, "detail", "detailMy");
+      const myTitleBadge = item.titleMy
+        ? `<div class="bilingual-subline"><span class="lang-tag lang-tag-my">MY</span> ${Utils.escapeHtml(item.titleMy)}</div>`
+        : "";
 
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
           <td><strong>${Utils.escapeHtml(item.id)}</strong></td>
-          <td style="max-width: 250px;">
-            <div style="font-weight: 600;">${Utils.escapeHtml(item.title)}</div>
-            <small style="color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;">${Utils.escapeHtml(item.detail)}</small>
+          <td style="max-width: 280px;">
+            <div style="font-weight: 600;">${Utils.escapeHtml(primaryTitle)}</div>
+            ${myTitleBadge}
+            <small style="color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;">${Utils.escapeHtml(primaryDetail)}</small>
           </td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(item.category || 'General')}</span></td>
           <td>${Utils.formatDate(item.publishDate)}</td>
@@ -254,7 +265,9 @@ document.addEventListener("DOMContentLoaded", () => {
     toggleImageUrlInput.addEventListener("click", () => {
       const isHidden = imageUrlWrapper.style.display === "none";
       imageUrlWrapper.style.display = isHidden ? "block" : "none";
-      toggleImageUrlInput.innerText = isHidden ? "▲ ซ่อนการระบุ URL รูปภาพ" : "🔗 หรือระบุ URL รูปภาพโดยตรง";
+      toggleImageUrlInput.innerText = isHidden
+        ? tr("admin_news_img_url_hide", "▲ ซ่อนการระบุ URL รูปภาพ")
+        : tr("admin_news_img_url_show", "🔗 หรือระบุ URL รูปภาพโดยตรง");
     });
   }
 
@@ -276,9 +289,11 @@ document.addEventListener("DOMContentLoaded", () => {
     resetNewsImageDropzone();
     if (newsImageUrlInput) newsImageUrlInput.value = "";
     if (imageUrlWrapper) imageUrlWrapper.style.display = "none";
-    if (toggleImageUrlInput) toggleImageUrlInput.innerText = "🔗 หรือระบุ URL รูปภาพโดยตรง";
-    document.getElementById("newsModalTitle").innerText = "เพิ่มข่าวสารองค์กร";
+    if (toggleImageUrlInput) toggleImageUrlInput.innerText = tr("admin_news_img_url_show", "🔗 หรือระบุ URL รูปภาพโดยตรง");
+    document.getElementById("newsModalTitle").innerText = tr("admin_news_modal_add", "เพิ่มข่าวสารองค์กร");
     document.getElementById("newsId").value = "";
+    document.getElementById("newsTitleMy").value = "";
+    document.getElementById("newsDetailMy").value = "";
     document.getElementById("newsPublishDate").value = toDateInputValue();
     document.getElementById("newsStatus").value = "Active";
     Utils.openModal("newsModal");
@@ -290,17 +305,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     resetNewsImageDropzone();
     if (imageUrlWrapper) imageUrlWrapper.style.display = "none";
-    if (toggleImageUrlInput) toggleImageUrlInput.innerText = "🔗 หรือระบุ URL รูปภาพโดยตรง";
+    if (toggleImageUrlInput) toggleImageUrlInput.innerText = tr("admin_news_img_url_show", "🔗 หรือระบุ URL รูปภาพโดยตรง");
 
-    document.getElementById("newsModalTitle").innerText = "แก้ไขข่าวสารองค์กร";
+    document.getElementById("newsModalTitle").innerText = tr("admin_news_modal_edit", "แก้ไขข่าวสารองค์กร");
     document.getElementById("newsId").value = item.id;
-    document.getElementById("newsTitle").value = item.title;
+    document.getElementById("newsTitle").value = item.title || "";
+    document.getElementById("newsTitleMy").value = item.titleMy || "";
     document.getElementById("newsCategory").value = item.category || "Announcement";
     document.getElementById("newsImageUrl").value = item.imageUrl || "";
     document.getElementById("newsUrl").value = item.url || "";
     document.getElementById("newsPublishDate").value = toDateInputValue(item.publishDate);
     document.getElementById("newsStatus").value = item.status || "Active";
-    document.getElementById("newsDetail").value = item.detail;
+    document.getElementById("newsDetail").value = item.detail || "";
+    document.getElementById("newsDetailMy").value = item.detailMy || "";
 
     if (item.imageUrl && item.imageUrl.trim() !== "") {
       const displayUrl = Utils.formatDriveImageUrl(item.imageUrl);
@@ -373,12 +390,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const payload = {
         id: id,
         title: document.getElementById("newsTitle").value.trim(),
+        titleMy: document.getElementById("newsTitleMy").value.trim(),
         category: document.getElementById("newsCategory").value,
         imageUrl: finalImageUrl,
         url: document.getElementById("newsUrl").value.trim(),
         publishDate: document.getElementById("newsPublishDate").value,
         status: document.getElementById("newsStatus").value,
         detail: document.getElementById("newsDetail").value.trim(),
+        detailMy: document.getElementById("newsDetailMy").value.trim(),
         adminId: adminId
       };
 
@@ -407,8 +426,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.deleteNews = async function(id) {
     const item = adminNewsList.find(n => String(n.id) === String(id));
-    const title = item ? item.title : id;
-    if (!confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบข่าว "${title}"?`)) return;
+    const title = item ? pick(item, "title", "titleMy") : id;
+    if (!confirm(tr("admin_confirm_delete_news", `คุณแน่ใจหรือไม่ว่าต้องการลบข่าว "${title}"?`, { name: title }))) return;
     try {
       const res = await API.post("deleteNews", { id, adminId });
       if (res.success) {
@@ -438,33 +457,101 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   let adminAppsList = [];
+  const DEFAULT_DEPARTMENTS = [
+    "งานไอที",
+    "แผนกประกอบแอร์",
+    "แผนกเชื่อม",
+    "แผนกคอยล์",
+    "แผนกไฟฟ้า",
+    "แผนกตรวจสอบคุณภาพ",
+    "Human Resources",
+    "Management",
+    "General"
+  ];
+  let knownDepartments = [...DEFAULT_DEPARTMENTS];
   const appsTableBody = document.getElementById("appsTableBody");
   const searchAdminApps = document.getElementById("searchAdminApps");
 
-  async function loadAdminApps() {
-    appsTableBody.innerHTML = Utils.renderTableSkeletons(5, 7);
+  function syncDepartmentDatalist() {
+    const dl = document.getElementById("departmentList");
+    if (!dl) return;
+    dl.innerHTML = knownDepartments.map(d => `<option value="${Utils.escapeHtml(d)}">`).join("");
+  }
+
+  function mergeDepartments(depts) {
+    if (!Array.isArray(depts)) return;
+    const seen = new Set(knownDepartments.map(d => d.trim().toLowerCase()));
+    let changed = false;
+    depts.forEach(d => {
+      const s = String(d || "").trim();
+      if (!s) return;
+      const low = s.toLowerCase();
+      if (low === "all" || low === "*" || s === "ทั้งหมด" || s === "ทุกแผนก") return;
+      if (!seen.has(low)) {
+        seen.add(low);
+        knownDepartments.push(s);
+        changed = true;
+      }
+    });
+    if (changed) syncDepartmentDatalist();
+  }
+
+  async function loadDepartments() {
     try {
-      const res = await API.get("getApps", { all: "true" });
+      const res = await API.get("getDepartments");
+      if (res && res.success && Array.isArray(res.data)) {
+        mergeDepartments(res.data);
+      }
+    } catch (e) {}
+  }
+
+  async function loadAdminApps() {
+    appsTableBody.innerHTML = Utils.renderTableSkeletons(5, 8);
+    try {
+      const [res] = await Promise.all([
+        API.get("getApps", { all: "true" }),
+        loadDepartments()
+      ]);
 
       if (res.success && Array.isArray(res.data)) {
         adminAppsList = res.data;
+        adminAppsList.forEach(a => mergeDepartments(a.allowedDepartments));
         renderAdminApps();
       } else {
-        appsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state animate-fade-in">${Utils.escapeHtml(res.message || "ไม่สามารถโหลดข้อมูลแอปพลิเคชันได้")}</td></tr>`;
+        appsTableBody.innerHTML = `<tr><td colspan="8" class="empty-state animate-fade-in">${Utils.escapeHtml(res.message || "ไม่สามารถโหลดข้อมูลแอปพลิเคชันได้")}</td></tr>`;
       }
     } catch (e) {
-      appsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      appsTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
     }
+  }
+
+  function renderDeptBadges(allowedDepts) {
+    if (!Array.isArray(allowedDepts) || allowedDepts.length === 0) {
+      return `<span class="badge badge-success">${Utils.escapeHtml(tr("admin_dept_badge_all", "ทุกแผนก"))}</span>`;
+    }
+    const maxShow = 2;
+    const shown = allowedDepts.slice(0, maxShow).map(d =>
+      `<span class="badge badge-secondary" style="font-size: 0.72rem;">${Utils.escapeHtml(d)}</span>`
+    ).join(" ");
+    const rest = allowedDepts.length - maxShow;
+    const more = rest > 0
+      ? ` <span class="badge badge-primary" style="font-size: 0.72rem;" title="${Utils.escapeHtml(allowedDepts.join(", "))}">+${rest}</span>`
+      : "";
+    return `<div style="display: flex; flex-wrap: wrap; gap: 0.25rem;" title="${Utils.escapeHtml(allowedDepts.join(", "))}">${shown}${more}</div>`;
   }
 
   function renderAdminApps() {
     const q = (searchAdminApps ? searchAdminApps.value : "").toLowerCase().trim();
     const filtered = adminAppsList.filter(a =>
-      !q || (a.appName && a.appName.toLowerCase().includes(q)) || (a.category && a.category.toLowerCase().includes(q))
+      !q ||
+      (a.appName && a.appName.toLowerCase().includes(q)) ||
+      (a.appNameMy && a.appNameMy.toLowerCase().includes(q)) ||
+      (a.category && a.category.toLowerCase().includes(q)) ||
+      (Array.isArray(a.allowedDepartments) && a.allowedDepartments.some(d => d.toLowerCase().includes(q)))
     );
 
     if (filtered.length === 0) {
-      appsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state animate-fade-in">ไม่พบรายการแอปพลิเคชัน</td></tr>`;
+      appsTableBody.innerHTML = `<tr><td colspan="8" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_apps_empty", "ไม่พบรายการแอปพลิเคชัน"))}</td></tr>`;
       return;
     }
 
@@ -472,16 +559,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const isActive = (app.status || "Active").toLowerCase() === "active";
       const statusBadge = isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Inactive</span>';
       const delay = Math.min(idx * 0.04, 0.3);
+      const primaryName = pick(app, "appName", "appNameMy");
+      const primaryDesc = pick(app, "description", "descriptionMy");
+      const myNameLine = app.appNameMy
+        ? `<div class="bilingual-subline"><span class="lang-tag lang-tag-my">MY</span> ${Utils.escapeHtml(app.appNameMy)}</div>`
+        : "";
 
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
           <td><strong>${Utils.escapeHtml(app.id)}</strong></td>
           <td>
-            <div style="font-weight: 600;">${Utils.escapeHtml(app.appName)}</div>
-            <small style="color: var(--text-secondary);">${Utils.escapeHtml(app.description || '')}</small>
+            <div style="font-weight: 600;">${Utils.escapeHtml(primaryName)}</div>
+            ${myNameLine}
+            <small style="color: var(--text-secondary);">${Utils.escapeHtml(primaryDesc || '')}</small>
           </td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(app.category)}</span></td>
           <td><span class="badge badge-secondary">${Utils.escapeHtml(app.type)}</span></td>
+          <td>${renderDeptBadges(app.allowedDepartments)}</td>
           <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><a href="${Utils.escapeHtml(Utils.safeUrl(app.url))}" target="_blank" rel="noopener noreferrer">${Utils.escapeHtml(app.url)}</a></td>
           <td>${statusBadge}</td>
           <td>
@@ -510,47 +604,156 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // ---- Department Picker inside App Modal ----
+  const appDeptPickerContainer = document.getElementById("appDeptPickerContainer");
+  const appDepartmentsGrid = document.getElementById("appDepartmentsGrid");
+  const newCustomDeptInput = document.getElementById("newCustomDeptInput");
+  const btnAddCustomDept = document.getElementById("btnAddCustomDept");
+  let appDeptDirty = false;
+  let appModalSeq = 0;
+
+  function getAppDeptMode() {
+    const checked = document.querySelector('input[name="appDeptMode"]:checked');
+    return checked ? checked.value : "ALL";
+  }
+
+  function setAppDeptMode(mode) {
+    document.querySelectorAll('input[name="appDeptMode"]').forEach(r => {
+      r.checked = (r.value === mode);
+    });
+    if (appDeptPickerContainer) {
+      appDeptPickerContainer.style.display = mode === "SPECIFIC" ? "block" : "none";
+    }
+  }
+
+  function renderAppDeptCheckboxes(selectedList) {
+    if (!appDepartmentsGrid) return;
+    const selectedSet = new Set((selectedList || []).map(d => String(d).trim().toLowerCase()));
+    appDepartmentsGrid.innerHTML = knownDepartments.map(dept => {
+      const checked = selectedSet.has(dept.trim().toLowerCase()) ? "checked" : "";
+      return `
+        <label class="dept-chip-check">
+          <input type="checkbox" name="appAllowedDept" value="${Utils.escapeHtml(dept)}" ${checked}>
+          <span>${Utils.escapeHtml(dept)}</span>
+        </label>
+      `;
+    }).join("");
+  }
+
+  function getSelectedAppDepartments() {
+    return Array.from(document.querySelectorAll('input[name="appAllowedDept"]:checked')).map(cb => cb.value);
+  }
+
+  if (appDepartmentsGrid) {
+    appDepartmentsGrid.addEventListener("change", () => {
+      appDeptDirty = true;
+    });
+  }
+
+  document.querySelectorAll('input[name="appDeptMode"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      appDeptDirty = true;
+      setAppDeptMode(radio.value);
+    });
+  });
+
+  if (btnAddCustomDept && newCustomDeptInput) {
+    btnAddCustomDept.addEventListener("click", () => {
+      const val = newCustomDeptInput.value.trim();
+      if (!val) return;
+      appDeptDirty = true;
+      const already = knownDepartments.some(d => d.trim().toLowerCase() === val.toLowerCase());
+      const currentSelected = getSelectedAppDepartments();
+      mergeDepartments([val]);
+      if (!currentSelected.some(d => d.trim().toLowerCase() === val.toLowerCase())) {
+        currentSelected.push(val);
+      }
+      renderAppDeptCheckboxes(currentSelected);
+      newCustomDeptInput.value = "";
+      if (already) {
+        Utils.showToast(tr("admin_dept_duplicate", "แผนกนี้มีอยู่ในรายการแล้ว"), "info");
+      }
+    });
+    newCustomDeptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        btnAddCustomDept.click();
+      }
+    });
+  }
+
   const appForm = document.getElementById("appForm");
-  window.openCreateAppModal = function() {
+  window.openCreateAppModal = async function() {
+    const seq = ++appModalSeq;
+    appDeptDirty = false;
     appForm.reset();
-    document.getElementById("appModalTitle").innerText = "เพิ่มแอปพลิเคชันใหม่";
+    document.getElementById("appModalTitle").innerText = tr("admin_apps_modal_add", "เพิ่มแอปพลิเคชันใหม่");
     document.getElementById("appId").value = "";
+    document.getElementById("appNameMy").value = "";
+    document.getElementById("appDescriptionMy").value = "";
     document.getElementById("appCategory").value = "HR";
     document.getElementById("appType").value = "Internal";
     document.getElementById("appStatus").value = "Active";
+    setAppDeptMode("ALL");
+    renderAppDeptCheckboxes([]);
     Utils.openModal("appModal");
+    await loadDepartments();
+    if (seq !== appModalSeq) return;
+    renderAppDeptCheckboxes(appDeptDirty ? getSelectedAppDepartments() : []);
   };
 
-  window.editApp = function(id) {
+  window.editApp = async function(id) {
     const item = adminAppsList.find(a => String(a.id) === String(id));
     if (!item) return;
 
-    document.getElementById("appModalTitle").innerText = "แก้ไขข้อมูลแอปพลิเคชัน";
+    const seq = ++appModalSeq;
+    appDeptDirty = false;
+    document.getElementById("appModalTitle").innerText = tr("admin_apps_modal_edit", "แก้ไขข้อมูลแอปพลิเคชัน");
     document.getElementById("appId").value = item.id;
-    document.getElementById("appName").value = item.appName;
+    document.getElementById("appName").value = item.appName || "";
+    document.getElementById("appNameMy").value = item.appNameMy || "";
     document.getElementById("appDescription").value = item.description || "";
-    document.getElementById("appUrl").value = item.url;
+    document.getElementById("appDescriptionMy").value = item.descriptionMy || "";
+    document.getElementById("appUrl").value = item.url || "";
     document.getElementById("appIcon").value = item.icon || "layout-grid";
     document.getElementById("appCategory").value = item.category || "HR";
     document.getElementById("appType").value = item.type || "Internal";
     document.getElementById("appStatus").value = item.status || "Active";
 
+    const allowed = Array.isArray(item.allowedDepartments) ? item.allowedDepartments : [];
+    mergeDepartments(allowed);
+    setAppDeptMode(allowed.length > 0 ? "SPECIFIC" : "ALL");
+    renderAppDeptCheckboxes(allowed);
     Utils.openModal("appModal");
+    await loadDepartments();
+    if (seq !== appModalSeq) return;
+    renderAppDeptCheckboxes(appDeptDirty ? getSelectedAppDepartments() : allowed);
   };
 
   if (appForm) {
     appForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("appId").value;
+      const mode = getAppDeptMode();
+      const selectedDepts = mode === "SPECIFIC" ? getSelectedAppDepartments() : [];
+
+      if (mode === "SPECIFIC" && selectedDepts.length === 0) {
+        Utils.showToast(tr("admin_dept_select_warn", "กรุณาเลือกอย่างน้อย 1 แผนก หรือเปลี่ยนเป็น \"ทุกแผนก\""), "warning");
+        return;
+      }
+
       const payload = {
         id: id,
         appName: document.getElementById("appName").value.trim(),
+        appNameMy: document.getElementById("appNameMy").value.trim(),
         description: document.getElementById("appDescription").value.trim(),
+        descriptionMy: document.getElementById("appDescriptionMy").value.trim(),
         url: document.getElementById("appUrl").value.trim(),
         icon: document.getElementById("appIcon").value.trim(),
         category: document.getElementById("appCategory").value,
         type: document.getElementById("appType").value,
         status: document.getElementById("appStatus").value,
+        allowedDepartments: selectedDepts,
         adminId: adminId
       };
 
@@ -566,15 +769,187 @@ document.addEventListener("DOMContentLoaded", () => {
           Utils.showToast(res.message || "บันทึกล้มเหลว", "danger");
         }
       } catch (err) {
-        Utils.showToast("เกิดข้อผิดพลาดในการเชื่อมต่อ", "danger");
+        Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
       }
     });
   }
 
+  // ---- Department-App Access Matrix Modal ----
+  let matrixDraft = {};
+  const searchMatrixApps = document.getElementById("searchMatrixApps");
+  const matrixNewDeptInput = document.getElementById("matrixNewDeptInput");
+  const btnMatrixAddDept = document.getElementById("btnMatrixAddDept");
+
+  function renderAppDeptMatrix() {
+    const head = document.getElementById("appDeptMatrixHead");
+    const body = document.getElementById("appDeptMatrixBody");
+    if (!head || !body) return;
+
+    head.innerHTML = `
+      <tr>
+        <th style="min-width: 210px;">${Utils.escapeHtml(tr("admin_matrix_app_col", "แอปพลิเคชัน"))}</th>
+        <th style="text-align: center; min-width: 90px;">${Utils.escapeHtml(tr("admin_matrix_all_col", "ทุกแผนก"))}</th>
+        ${knownDepartments.map(d => `<th style="text-align: center; min-width: 110px;">${Utils.escapeHtml(d)}</th>`).join("")}
+      </tr>
+    `;
+
+    const q = (searchMatrixApps ? searchMatrixApps.value : "").toLowerCase().trim();
+    const filteredApps = adminAppsList.filter(a =>
+      !q ||
+      (a.appName && a.appName.toLowerCase().includes(q)) ||
+      (a.appNameMy && a.appNameMy.toLowerCase().includes(q)) ||
+      (a.category && a.category.toLowerCase().includes(q))
+    );
+
+    if (filteredApps.length === 0) {
+      body.innerHTML = `<tr><td colspan="${2 + knownDepartments.length}" class="empty-state">ไม่พบแอปพลิเคชัน</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = filteredApps.map(app => {
+      const state = matrixDraft[app.id] || { all: true, depts: new Set() };
+      const title = pick(app, "appName", "appNameMy");
+      return `
+        <tr data-matrix-row="${Utils.escapeHtml(app.id)}">
+          <td>
+            <div style="font-weight: 600; font-size: 0.88rem;">${Utils.escapeHtml(title)}</div>
+            <small style="color: var(--text-muted);">${Utils.escapeHtml(app.id)} · ${Utils.escapeHtml(app.category)}</small>
+          </td>
+          <td style="text-align: center;">
+            <input type="checkbox" class="matrix-cb" data-matrix-all="${Utils.escapeHtml(app.id)}" ${state.all ? "checked" : ""}>
+          </td>
+          ${knownDepartments.map(dept => {
+            const key = dept.trim().toLowerCase();
+            const isChecked = !state.all && state.depts.has(key);
+            return `
+              <td style="text-align: center;">
+                <input type="checkbox" class="matrix-cb" data-matrix-dept="${Utils.escapeHtml(app.id)}" value="${Utils.escapeHtml(dept)}" ${isChecked ? "checked" : ""}>
+              </td>
+            `;
+          }).join("")}
+        </tr>
+      `;
+    }).join("");
+  }
+
+  const matrixTable = document.getElementById("appDeptMatrixTable");
+  if (matrixTable) {
+    matrixTable.addEventListener("change", (e) => {
+      const allCb = e.target.closest("input[data-matrix-all]");
+      if (allCb) {
+        const appId = allCb.getAttribute("data-matrix-all");
+        const state = matrixDraft[appId] || { all: true, depts: new Set() };
+        state.all = allCb.checked;
+        if (state.all) state.depts.clear();
+        matrixDraft[appId] = state;
+        renderAppDeptMatrix();
+        return;
+      }
+
+      const deptCb = e.target.closest("input[data-matrix-dept]");
+      if (deptCb) {
+        const appId = deptCb.getAttribute("data-matrix-dept");
+        const deptLow = deptCb.value.trim().toLowerCase();
+        const state = matrixDraft[appId] || { all: true, depts: new Set() };
+        if (deptCb.checked) {
+          state.all = false;
+          state.depts.add(deptLow);
+        } else {
+          state.depts.delete(deptLow);
+          if (state.depts.size === 0) state.all = true;
+        }
+        matrixDraft[appId] = state;
+        renderAppDeptMatrix();
+      }
+    });
+  }
+
+  if (searchMatrixApps) {
+    searchMatrixApps.addEventListener("input", renderAppDeptMatrix);
+  }
+
+  if (btnMatrixAddDept && matrixNewDeptInput) {
+    btnMatrixAddDept.addEventListener("click", () => {
+      const val = matrixNewDeptInput.value.trim();
+      if (!val) return;
+      const already = knownDepartments.some(d => d.trim().toLowerCase() === val.toLowerCase());
+      mergeDepartments([val]);
+      matrixNewDeptInput.value = "";
+      renderAppDeptMatrix();
+      if (already) {
+        Utils.showToast(tr("admin_dept_duplicate", "แผนกนี้มีอยู่ในรายการแล้ว"), "info");
+      }
+    });
+    matrixNewDeptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        btnMatrixAddDept.click();
+      }
+    });
+  }
+
+  window.openAppDeptMatrixModal = async function() {
+    if (adminAppsList.length === 0) {
+      await loadAdminApps();
+    } else {
+      await loadDepartments();
+    }
+    matrixDraft = {};
+    adminAppsList.forEach(app => {
+      const allowed = Array.isArray(app.allowedDepartments) ? app.allowedDepartments : [];
+      mergeDepartments(allowed);
+      matrixDraft[app.id] = {
+        all: allowed.length === 0,
+        depts: new Set(allowed.map(d => String(d).trim().toLowerCase()))
+      };
+    });
+    if (searchMatrixApps) searchMatrixApps.value = "";
+    renderAppDeptMatrix();
+    Utils.openModal("appDeptMatrixModal");
+  };
+
+  window.saveAppDeptMatrix = async function() {
+    const btn = document.getElementById("btnSaveAppMatrix");
+    const originalHtml = btn ? btn.innerHTML : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = tr("admin_matrix_saving", "กำลังบันทึกสิทธิ์...");
+    }
+
+    const deptCanonical = {};
+    knownDepartments.forEach(d => { deptCanonical[d.trim().toLowerCase()] = d; });
+
+    const permissions = adminAppsList.map(app => {
+      const state = matrixDraft[app.id] || { all: true, depts: new Set() };
+      const allowedList = state.all
+        ? []
+        : Array.from(state.depts).map(low => deptCanonical[low] || low);
+      return { id: app.id, allowedDepartments: allowedList };
+    });
+
+    try {
+      const res = await API.post("saveAppPermissions", { permissions, adminId });
+      if (res && res.success) {
+        Utils.showToast(res.message || "บันทึกสิทธิ์แผนกเรียบร้อยแล้ว", "success");
+        Utils.closeModal("appDeptMatrixModal");
+        loadAdminApps();
+      } else {
+        Utils.showToast((res && res.message) || "บันทึกสิทธิ์ไม่สำเร็จ", "danger");
+      }
+    } catch (e) {
+      Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+  };
+
   window.deleteApp = async function(id) {
     const item = adminAppsList.find(a => String(a.id) === String(id));
-    const name = item ? item.appName : id;
-    if (!confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบแอป "${name}"?`)) return;
+    const name = item ? pick(item, "appName", "appNameMy") : id;
+    if (!confirm(tr("admin_confirm_delete_app", `คุณแน่ใจหรือไม่ว่าต้องการลบแอป "${name}"?`, { name }))) return;
     try {
       const res = await API.post("deleteApp", { id, adminId });
       if (res.success) {
@@ -614,12 +989,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (res.success && Array.isArray(res.data)) {
         adminUsersList = res.data;
+        mergeDepartments(adminUsersList.map(u => u.department));
         renderAdminUsers();
       } else {
         usersTableBody.innerHTML = `<tr><td colspan="8" class="empty-state animate-fade-in">${Utils.escapeHtml(res.message || "ไม่สามารถโหลดข้อมูลผู้ใช้ได้")}</td></tr>`;
       }
     } catch (e) {
-      usersTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      usersTableBody.innerHTML = `<tr><td colspan="8" class="empty-state">${Utils.escapeHtml(tr("error_load", "เกิดข้อผิดพลาดในการโหลดข้อมูล"))}</td></tr>`;
     }
   }
 
@@ -634,7 +1010,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     if (filtered.length === 0) {
-      usersTableBody.innerHTML = `<tr><td colspan="8" class="empty-state animate-fade-in">ไม่พบข้อมูลพนักงาน</td></tr>`;
+      usersTableBody.innerHTML = `<tr><td colspan="8" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_users_empty", "ไม่พบข้อมูลพนักงาน"))}</td></tr>`;
       return;
     }
 
@@ -685,7 +1061,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const userForm = document.getElementById("userForm");
   window.openCreateUserModal = function() {
     userForm.reset();
-    document.getElementById("userModalTitle").innerText = "เพิ่มพนักงานใหม่";
+    document.getElementById("userModalTitle").innerText = tr("admin_user_modal_add", "เพิ่มพนักงานใหม่");
     document.getElementById("userEmpId").readOnly = false;
     document.getElementById("userPosition").value = "";
     document.getElementById("userPlant").value = "Tasaki";
@@ -701,7 +1077,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const user = adminUsersList.find(u => String(u.employeeId) === String(empId));
     if (!user) return;
 
-    document.getElementById("userModalTitle").innerText = "แก้ไขข้อมูลพนักงาน";
+    document.getElementById("userModalTitle").innerText = tr("admin_user_modal_edit", "แก้ไขข้อมูลพนักงาน");
     document.getElementById("userEmpId").value = user.employeeId;
     document.getElementById("userEmpId").readOnly = true;
     document.getElementById("userName").value = user.name;
@@ -812,7 +1188,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.unlockUser = async function(empId) {
-    if (!confirm(`ปลดล็อกการเข้าสู่ระบบของรหัสพนักงาน ${empId} ใช่หรือไม่?`)) return;
+    if (!confirm(tr("admin_confirm_unlock_user", `ปลดล็อกการเข้าสู่ระบบของรหัสพนักงาน ${empId} ใช่หรือไม่?`, { id: empId }))) return;
     try {
       const res = await API.post("unlockUser", { employeeId: empId, adminId });
       if (res.success) {
@@ -848,7 +1224,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderAdminContacts() {
     if (adminContactsList.length === 0) {
-      contactsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state animate-fade-in">ไม่มีรายการแจ้งปัญหา</td></tr>`;
+      contactsTableBody.innerHTML = `<tr><td colspan="7" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_contacts_empty", "ไม่มีรายการแจ้งปัญหา"))}</td></tr>`;
       return;
     }
 
@@ -951,7 +1327,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pageItems = filtered.slice(startIdx, startIdx + LOGS_PER_PAGE);
 
     if (pageItems.length === 0) {
-      loginLogsTableBody.innerHTML = `<tr><td colspan="5" class="empty-state animate-fade-in">ไม่พบบันทึกการเข้าใช้งาน</td></tr>`;
+      loginLogsTableBody.innerHTML = `<tr><td colspan="5" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_loginlogs_empty", "ไม่พบบันทึกการเข้าใช้งาน"))}</td></tr>`;
       renderPaginationControls("loginLogsPagination", 1, 1, (p) => {});
       return;
     }
@@ -1048,7 +1424,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pageItems = filtered.slice(startIdx, startIdx + LOGS_PER_PAGE);
 
     if (pageItems.length === 0) {
-      adminLogsTableBody.innerHTML = `<tr><td colspan="4" class="empty-state animate-fade-in">ไม่พบบันทึกกิจกรรมของแอดมิน</td></tr>`;
+      adminLogsTableBody.innerHTML = `<tr><td colspan="4" class="empty-state animate-fade-in">${Utils.escapeHtml(tr("admin_adminlogs_empty", "ไม่พบบันทึกกิจกรรมของแอดมิน"))}</td></tr>`;
       renderPaginationControls("adminLogsPagination", 1, 1, (p) => {});
       return;
     }
@@ -1090,9 +1466,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!container) return;
 
     let html = `
-      <span>หน้า ${currentPage} จาก ${totalPages}</span>
+      <span>${Utils.escapeHtml(tr("admin_page_info", `หน้า ${currentPage} จาก ${totalPages}`, { current: currentPage, total: totalPages }))}</span>
       <div class="pagination-controls">
-        <button class="pagination-btn" ${currentPage === 1 ? 'disabled' : ''} id="${containerId}_prev">« ก่อนหน้า</button>
+        <button class="pagination-btn" ${currentPage === 1 ? 'disabled' : ''} id="${containerId}_prev">${Utils.escapeHtml(tr("admin_page_prev", "« ก่อนหน้า"))}</button>
     `;
 
     for (let p = 1; p <= totalPages; p++) {
@@ -1104,7 +1480,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     html += `
-        <button class="pagination-btn" ${currentPage === totalPages ? 'disabled' : ''} id="${containerId}_next">ถัดไป »</button>
+        <button class="pagination-btn" ${currentPage === totalPages ? 'disabled' : ''} id="${containerId}_next">${Utils.escapeHtml(tr("admin_page_next", "ถัดไป »"))}</button>
       </div>
     `;
 
@@ -1157,54 +1533,47 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     setVal("adminVidTitle1", v1.title || "");
+    setVal("adminVidTitleMy1", v1.titleMy || "");
     setVal("adminVidUrl1", v1.url || "");
     setVal("adminVidCat1", v1.category || "");
+    setVal("adminVidCatMy1", v1.categoryMy || "");
     setVal("adminVidDesc1", v1.description || "");
+    setVal("adminVidDescMy1", v1.descriptionMy || "");
 
     setVal("adminVidTitle2", v2.title || "");
+    setVal("adminVidTitleMy2", v2.titleMy || "");
     setVal("adminVidUrl2", v2.url || "");
     setVal("adminVidCat2", v2.category || "");
+    setVal("adminVidCatMy2", v2.categoryMy || "");
     setVal("adminVidDesc2", v2.description || "");
+    setVal("adminVidDescMy2", v2.descriptionMy || "");
 
     setVal("adminVidTitle3", v3.title || "");
+    setVal("adminVidTitleMy3", v3.titleMy || "");
     setVal("adminVidUrl3", v3.url || "");
     setVal("adminVidCat3", v3.category || "");
+    setVal("adminVidCatMy3", v3.categoryMy || "");
     setVal("adminVidDesc3", v3.description || "");
+    setVal("adminVidDescMy3", v3.descriptionMy || "");
   }
 
   window.saveAdminVideos = async function() {
     const videosForm = document.getElementById("adminVideosForm");
     if (videosForm && !videosForm.reportValidity()) return; // ปุ่มเรียกผ่าน onclick จึงต้องตรวจฟอร์มเอง
 
-    const newVideos = [
-      {
-        id: "yt-1",
-        title: document.getElementById("adminVidTitle1")?.value.trim() || "วิดีโอช่องที่ 1",
-        url: document.getElementById("adminVidUrl1")?.value.trim() || "",
-        category: document.getElementById("adminVidCat1")?.value.trim() || "แนะนำองค์กร",
-        description: document.getElementById("adminVidDesc1")?.value.trim() || "",
-        order: 1,
-        status: "Active"
-      },
-      {
-        id: "yt-2",
-        title: document.getElementById("adminVidTitle2")?.value.trim() || "วิดีโอช่องที่ 2",
-        url: document.getElementById("adminVidUrl2")?.value.trim() || "",
-        category: document.getElementById("adminVidCat2")?.value.trim() || "คู่มือการใช้งาน",
-        description: document.getElementById("adminVidDesc2")?.value.trim() || "",
-        order: 2,
-        status: "Active"
-      },
-      {
-        id: "yt-3",
-        title: document.getElementById("adminVidTitle3")?.value.trim() || "วิดีโอช่องที่ 3",
-        url: document.getElementById("adminVidUrl3")?.value.trim() || "",
-        category: document.getElementById("adminVidCat3")?.value.trim() || "ความปลอดภัย",
-        description: document.getElementById("adminVidDesc3")?.value.trim() || "",
-        order: 3,
-        status: "Active"
-      }
-    ];
+    const defaultCats = ["แนะนำองค์กร", "คู่มือการใช้งาน", "ความปลอดภัย"];
+    const newVideos = [1, 2, 3].map((slot) => ({
+      id: `yt-${slot}`,
+      title: document.getElementById(`adminVidTitle${slot}`)?.value.trim() || `วิดีโอช่องที่ ${slot}`,
+      titleMy: document.getElementById(`adminVidTitleMy${slot}`)?.value.trim() || "",
+      url: document.getElementById(`adminVidUrl${slot}`)?.value.trim() || "",
+      category: document.getElementById(`adminVidCat${slot}`)?.value.trim() || defaultCats[slot - 1],
+      categoryMy: document.getElementById(`adminVidCatMy${slot}`)?.value.trim() || "",
+      description: document.getElementById(`adminVidDesc${slot}`)?.value.trim() || "",
+      descriptionMy: document.getElementById(`adminVidDescMy${slot}`)?.value.trim() || "",
+      order: slot,
+      status: "Active"
+    }));
 
     const badIdx = newVideos.findIndex(v => !Utils.extractYouTubeId(v.url));
     if (badIdx !== -1) {
@@ -1273,7 +1642,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.runSetupDatabase = async function() {
-    if (!confirm("คุณต้องการสร้างตารางฐานข้อมูลและใส่ข้อมูลเริ่มต้น (Seed Data) ใช่หรือไม่? (ฟังก์ชันนี้จะไม่ลบชีตที่มีอยู่แล้ว)")) {
+    if (!confirm(tr("admin_confirm_seed_db", "คุณต้องการสร้างตารางฐานข้อมูลและใส่ข้อมูลเริ่มต้น (Seed Data) ใช่หรือไม่? (ฟังก์ชันนี้จะไม่ลบชีตที่มีอยู่แล้ว)"))) {
       return;
     }
     const btn = document.getElementById("btnSetupDatabase");
@@ -1293,6 +1662,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (btn) btn.disabled = false;
     }
   };
+
+  window.addEventListener("langchange", () => {
+    if (adminNewsList.length > 0) renderAdminNews();
+    if (adminAppsList.length > 0) renderAdminApps();
+    if (adminUsersList.length > 0) renderAdminUsers();
+    if (adminContactsList.length > 0) renderAdminContacts();
+    if (loginLogsRaw.length > 0) renderLoginLogs();
+    if (adminLogsRaw.length > 0) renderAdminLogs();
+    const matrixModal = document.getElementById("appDeptMatrixModal");
+    if (matrixModal && matrixModal.classList.contains("show")) renderAppDeptMatrix();
+  });
 
   // Initial Load
   loadDashboardStats();

@@ -58,7 +58,8 @@ const Auth = (function() {
       return false;
     }
     if (!isAdmin()) {
-      alert("คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ)");
+      const msg = (typeof I18n !== "undefined") ? I18n.t("auth_no_permission") : "คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ)";
+      alert(msg);
       window.location.href = redirectUrl;
       return false;
     }

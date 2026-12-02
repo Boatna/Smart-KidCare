@@ -78,16 +78,16 @@
 4. **`LogAdmin`**:
    `| DateTime | AdminID | Action | Detail |`
 5. **`News`**:
-   `| ID | Title | Detail | URL | ImageUrl | Category | Status | PublishDate |`
+   `| ID | Title | Detail | URL | ImageUrl | Category | Status | PublishDate | TitleMy | DetailMy |`
    *(รองรับชีตเดิมที่มี header เป็น `AppName`, `Description`, `Icon` หรือภาษาไทย `หัวข้อข่าว`, `รายละเอียด`, `รูปภาพ` ได้โดยอัตโนมัติ)*
 6. **`Apps`**:
-   `| ID | AppName | Description | URL | Icon | Category | Status |`
-   *(คอลัมน์เสริม: `Type` — ถ้าไม่มี ระบบจะ derive `Internal`/`External` จาก URL)*
-   *(ถ้ามีชีตเก่าที่ขาด `PublishDate`/`Type` ให้รัน `migrateDatabaseSchema` หนึ่งครั้ง)*
+   `| ID | AppName | Description | URL | Icon | Category | Status | Type | AppNameMy | DescriptionMy | AllowedDepartments |`
+   *(คอลัมน์เสริม: `Type`, `AppNameMy`, `DescriptionMy`, `AllowedDepartments` — ถ้า `AllowedDepartments` ว่าง ทุกแผนกจะเข้าดูได้)*
+   *(ถ้ามีชีตเก่าที่ขาดคอลัมน์ใหม่ ให้รัน `migrateDatabaseSchema` หนึ่งครั้ง หรือกดปุ่ม "Migrate Schema" ในหน้า Admin)*
 7. **`ContactRequest`**:
    `| ID | EmployeeID | Name | Topic | Detail | CreatedDate | Status |`
 8. **`Videos`** (วิดีโอ YouTube ประชาสัมพันธ์ 3 ช่อง):
-   `| ID | Title | URL | Description | Category | Order | Status |`
+   `| ID | Title | URL | Description | Category | Order | Status | TitleMy | DescriptionMy | CategoryMy |`
    *(ระบบจะดึง 3 ช่องไปแสดงผลแบบ Responsive ในหน้าแรก และ Admin สามารถแก้ไขผ่าน Admin Panel หรือ Google Sheets ได้โดยตรง)*
 
 ---

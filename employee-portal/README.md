@@ -50,6 +50,10 @@ employee-portal/
 │
 ├── js/
 │   ├── config.js                # Web App API URL และข้อมูลองค์กร
+│   ├── i18n.js                  # ระบบสลับภาษา (ไทย / พม่า) และปุ่มเปลี่ยนภาษา
+│   ├── lang/
+│   │   ├── th.js                # ไฟล์คำแปลภาษาไทย
+│   │   └── my.js                # ไฟล์คำแปลภาษาพม่า (Myanmar)
 │   ├── utils.js                 # Helper (Toast, Modal, Format Date, Icons, Image)
 │   ├── theme-seasonal.js        # ธีมตามเทศกาล
 │   ├── auth.js                  # Session (localStorage), Route Guard

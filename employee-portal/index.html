@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-page-title-i18n="news_page_title">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,17 +28,17 @@
 
       <nav>
         <ul class="nav-links" id="navLinks">
-          <li><a href="index.html" class="nav-link active">ข่าวสารและประกาศ</a></li>
-          <li><a href="apps.html" class="nav-link">ระบบและแอปพลิเคชัน</a></li>
-          <li><a href="contact.html" class="nav-link">ติดต่อสอบถาม/แจ้งปัญหา</a></li>
-          <li><a href="admin.html" id="navAdminLink" class="nav-link admin-pill" style="display: none;">⚙️ Admin Panel</a></li>
+          <li><a href="index.html" class="nav-link active" data-i18n="nav_news">ข่าวสารและประกาศ</a></li>
+          <li><a href="apps.html" class="nav-link" data-i18n="nav_apps">ระบบและแอปพลิเคชัน</a></li>
+          <li><a href="contact.html" class="nav-link" data-i18n="nav_contact">ติดต่อสอบถาม/แจ้งปัญหา</a></li>
+          <li><a href="admin.html" id="navAdminLink" class="nav-link admin-pill" style="display: none;" data-i18n="nav_admin_pill">⚙️ Admin Panel</a></li>
         </ul>
       </nav>
 
       <div class="nav-user" id="navUser">
       </div>
 
-      <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" title="ติดตั้งแอปบนอุปกรณ์">
+      <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" data-i18n="nav_install_pwa" data-i18n-title="nav_install_pwa_full" title="ติดตั้งแอปบนอุปกรณ์">
         📲 ติดตั้งแอป
       </button>
 
@@ -51,9 +51,9 @@
     <div class="page-header animate-fade-in">
       <h1 class="page-title">
         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-        ข่าวสารและกิจกรรมองค์กร
+        <span data-i18n="news_heading">ข่าวสารและกิจกรรมองค์กร</span>
       </h1>
-      <p class="page-subtitle">ติดตามข่าวประชาสัมพันธ์ กิจกรรมภายใน และประกาศสำคัญสำหรับพนักงาน</p>
+      <p class="page-subtitle" data-i18n="news_subtitle">ติดตามข่าวประชาสัมพันธ์ กิจกรรมภายใน และประกาศสำคัญสำหรับพนักงาน</p>
     </div>
 
     <section class="news-carousel-section animate-fade-in" id="newsCarouselSection" aria-label="ข่าวเด่นวันนี้">
@@ -61,25 +61,25 @@
         <div class="carousel-header-left">
           <span class="carousel-live-badge">
             <span class="live-pulse-dot"></span>
-            ข่าวเด่นวันนี้
+            <span data-i18n="news_carousel_live">ข่าวเด่นวันนี้</span>
           </span>
           <span class="carousel-counter" id="carouselCounter">1 / 1</span>
         </div>
         <div class="carousel-controls">
-          <button class="carousel-nav-btn prev" id="carouselPrevBtn" aria-label="ข่าวก่อนหน้า" title="ข่าวก่อนหน้า">
+          <button class="carousel-nav-btn prev" id="carouselPrevBtn" data-i18n-aria="news_carousel_prev" data-i18n-title="news_carousel_prev" aria-label="ข่าวก่อนหน้า" title="ข่าวก่อนหน้า">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
           </button>
-          <button class="carousel-nav-btn next" id="carouselNextBtn" aria-label="ข่าวถัดไป" title="ข่าวถัดไป">
+          <button class="carousel-nav-btn next" id="carouselNextBtn" data-i18n-aria="news_carousel_next" data-i18n-title="news_carousel_next" aria-label="ข่าวถัดไป" title="ข่าวถัดไป">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
       </div>
 
       <div class="carousel-viewport" id="carouselViewport">
-        <button class="carousel-float-arrow prev" id="carouselFloatPrev" aria-label="ข่าวก่อนหน้า" title="ข่าวก่อนหน้า">
+        <button class="carousel-float-arrow prev" id="carouselFloatPrev" data-i18n-aria="news_carousel_prev" data-i18n-title="news_carousel_prev" aria-label="ข่าวก่อนหน้า" title="ข่าวก่อนหน้า">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
         </button>
-        <button class="carousel-float-arrow next" id="carouselFloatNext" aria-label="ข่าวถัดไป" title="ข่าวถัดไป">
+        <button class="carousel-float-arrow next" id="carouselFloatNext" data-i18n-aria="news_carousel_next" data-i18n-title="news_carousel_next" aria-label="ข่าวถัดไป" title="ข่าวถัดไป">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
         </button>
         <div class="carousel-track" id="carouselTrack">
@@ -95,17 +95,17 @@
       <div class="search-box">
         <div class="input-icon-wrapper">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="searchNews" class="form-control" placeholder="ค้นหาข่าวสาร หรือประกาศ...">
+          <input type="text" id="searchNews" class="form-control" data-i18n-placeholder="news_search_placeholder" placeholder="ค้นหาข่าวสาร หรือประกาศ...">
         </div>
       </div>
 
       <div class="filter-categories">
-        <button class="filter-btn active" data-category="ALL">ทั้งหมด</button>
-        <button class="filter-btn" data-category="ANNOUNCEMENT">ประกาศสำคัญ</button>
-        <button class="filter-btn" data-category="ACTIVITY">กิจกรรมองค์กร</button>
-        <button class="filter-btn" data-category="PRODUCTION">ฝ่ายผลิต/โรงงาน</button>
-        <button class="filter-btn" data-category="HR">ฝ่ายบุคคล</button>
-        <button class="filter-btn" data-category="GENERAL">ทั่วไป</button>
+        <button class="filter-btn active" data-category="ALL" data-i18n="cat_all">ทั้งหมด</button>
+        <button class="filter-btn" data-category="ANNOUNCEMENT" data-i18n="cat_announcement">ประกาศสำคัญ</button>
+        <button class="filter-btn" data-category="ACTIVITY" data-i18n="cat_activity">กิจกรรมองค์กร</button>
+        <button class="filter-btn" data-category="PRODUCTION" data-i18n="cat_production">ฝ่ายผลิต/โรงงาน</button>
+        <button class="filter-btn" data-category="HR" data-i18n="cat_hr">ฝ่ายบุคคล</button>
+        <button class="filter-btn" data-category="GENERAL" data-i18n="cat_general">ทั่วไป</button>
       </div>
     </div>
     <div class="news-grid" id="newsGrid">
@@ -114,8 +114,8 @@
 
     <aside class="quick-apps-panel animate-fade-in" aria-label="ทางลัดเข้าสู่ระบบงาน">
       <div class="quick-apps-head">
-        <h2 class="quick-apps-title">ทางลัดเข้าสู่ระบบงาน</h2>
-        <a href="apps.html" class="quick-apps-all">ดูทั้งหมด</a>
+        <h2 class="quick-apps-title" data-i18n="quick_apps_title">ทางลัดเข้าสู่ระบบงาน</h2>
+        <a href="apps.html" class="quick-apps-all" data-i18n="quick_apps_all">ดูทั้งหมด</a>
       </div>
       <div class="quick-apps-grid" id="quickAppsGrid"></div>
     </aside>
@@ -126,15 +126,15 @@
         <div class="section-title-group">
           <div class="youtube-tag">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#ef4444"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="white"/></svg>
-            <span>วิดีโอ & สื่อประชาสัมพันธ์</span>
+            <span data-i18n="yt_tag">วิดีโอ & สื่อประชาสัมพันธ์</span>
           </div>
-          <h2 class="section-heading">คลิปวิดีโอประชาสัมพันธ์และคู่มือ (YouTube)</h2>
-          <p class="section-subheading">รับชมคลิปวิดีโอแนะนำองค์กร สื่อการเรียนรู้ และคู่มือการทำงานผ่าน 3 ช่องรายการ</p>
+          <h2 class="section-heading" data-i18n="yt_heading">คลิปวิดีโอประชาสัมพันธ์และคู่มือ (YouTube)</h2>
+          <p class="section-subheading" data-i18n="yt_subheading">รับชมคลิปวิดีโอแนะนำองค์กร สื่อการเรียนรู้ และคู่มือการทำงานผ่าน 3 ช่องรายการ</p>
         </div>
         <div class="section-actions" id="youtubeAdminActions" style="display: none;">
           <button class="btn btn-secondary btn-sm" onclick="openEditVideosModal()">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-            แก้ไขลิงก์ YouTube (3 ช่อง)
+            <span data-i18n="yt_edit_btn">แก้ไขลิงก์ YouTube (3 ช่อง)</span>
           </button>
         </div>
       </div>
@@ -165,78 +165,114 @@
         <div id="modalNewsDetail" style="font-size: 1rem; line-height: 1.8; color: var(--text-primary); white-space: pre-line;"></div>
       </div>
       <div class="modal-footer">
-        <a id="modalNewsLink" href="#" target="_blank" class="btn btn-primary" style="display: none;">
+        <a id="modalNewsLink" href="#" target="_blank" class="btn btn-primary" style="display: none;" data-i18n="news_modal_link">
           เปิดลิงก์ที่เกี่ยวข้อง ↗
         </a>
-        <button class="btn btn-secondary" data-dismiss="modal">ปิดหน้าต่าง</button>
+        <button class="btn btn-secondary" data-dismiss="modal" data-i18n="btn_close">ปิดหน้าต่าง</button>
       </div>
     </div>
   </div>
   <div id="editVideosModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-content" style="max-width: 680px;">
       <div class="modal-header">
-        <h3 class="modal-title">จัดการลิงก์วิดีโอ YouTube</h3>
+        <h3 class="modal-title" data-i18n="yt_modal_title">จัดการลิงก์วิดีโอ YouTube</h3>
         <button class="modal-close" data-dismiss="modal" aria-label="Close">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <form id="editVideosForm">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1.25rem;">
-          <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.25rem;">
+          <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.25rem;" data-i18n="yt_modal_hint">
             ระบุลิงก์ YouTube ได้ทุกรูปแบบ (เช่น https://www.youtube.com/watch?v=... หรือ https://youtu.be/...) ระบบจะแปลงเป็น Embed Player อัตโนมัติ
           </p>
           <div class="video-edit-slot-card">
-            <div class="slot-badge">ช่องที่ 1 (Slot 1)</div>
-            <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoTitle1" class="form-label">ชื่อคลิปวิดีโอ 1</label>
-              <input type="text" id="videoTitle1" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 1">
+            <div class="slot-badge">Slot 1</div>
+            <div class="form-grid-2">
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitle1" class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
+                <input type="text" id="videoTitle1" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 1 (ไทย)">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitleMy1" class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
+                <input type="text" id="videoTitleMy1" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၁ (မြန်မာ)">
+              </div>
             </div>
             <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoUrl1" class="form-label">ลิงก์ YouTube 1</label>
+              <label for="videoUrl1" class="form-label">YouTube URL 1</label>
               <input type="url" id="videoUrl1" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
             </div>
-            <div class="form-group">
-              <label for="videoDesc1" class="form-label">คำอธิบายสั้น 1</label>
-              <input type="text" id="videoDesc1" class="form-control" placeholder="คำอธิบายสั้นๆ ของคลิป">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="videoDesc1" class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
+                <input type="text" id="videoDesc1" class="form-control" placeholder="คำอธิบายสั้นๆ (ไทย)">
+              </div>
+              <div class="form-group">
+                <label for="videoDescMy1" class="form-label" data-i18n="admin_videos_desc_my">คำอธิบาย (พม่า)</label>
+                <input type="text" id="videoDescMy1" class="form-control" placeholder="အကျဉ်းချုပ်ဖော်ပြချက် (မြန်မာ)">
+              </div>
             </div>
           </div>
 
           <div class="video-edit-slot-card">
-            <div class="slot-badge">ช่องที่ 2 (Slot 2)</div>
-            <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoTitle2" class="form-label">ชื่อคลิปวิดีโอ 2</label>
-              <input type="text" id="videoTitle2" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 2">
+            <div class="slot-badge">Slot 2</div>
+            <div class="form-grid-2">
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitle2" class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
+                <input type="text" id="videoTitle2" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 2 (ไทย)">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitleMy2" class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
+                <input type="text" id="videoTitleMy2" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၂ (မြန်မာ)">
+              </div>
             </div>
             <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoUrl2" class="form-label">ลิงก์ YouTube 2</label>
+              <label for="videoUrl2" class="form-label">YouTube URL 2</label>
               <input type="url" id="videoUrl2" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
             </div>
-            <div class="form-group">
-              <label for="videoDesc2" class="form-label">คำอธิบายสั้น 2</label>
-              <input type="text" id="videoDesc2" class="form-control" placeholder="คำอธิบายสั้นๆ ของคลิป">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="videoDesc2" class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
+                <input type="text" id="videoDesc2" class="form-control" placeholder="คำอธิบายสั้นๆ (ไทย)">
+              </div>
+              <div class="form-group">
+                <label for="videoDescMy2" class="form-label" data-i18n="admin_videos_desc_my">คำอธิบาย (พม่า)</label>
+                <input type="text" id="videoDescMy2" class="form-control" placeholder="အကျဉ်းချုပ်ဖော်ပြချက် (မြန်မာ)">
+              </div>
             </div>
           </div>
 
           <div class="video-edit-slot-card">
-            <div class="slot-badge">ช่องที่ 3 (Slot 3)</div>
-            <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoTitle3" class="form-label">ชื่อคลิปวิดีโอ 3</label>
-              <input type="text" id="videoTitle3" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 3">
+            <div class="slot-badge">Slot 3</div>
+            <div class="form-grid-2">
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitle3" class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
+                <input type="text" id="videoTitle3" class="form-control" required placeholder="ชื่อเรื่องคลิปที่ 3 (ไทย)">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.75rem;">
+                <label for="videoTitleMy3" class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
+                <input type="text" id="videoTitleMy3" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၃ (မြန်မာ)">
+              </div>
             </div>
             <div class="form-group" style="margin-bottom: 0.75rem;">
-              <label for="videoUrl3" class="form-label">ลิงก์ YouTube 3</label>
+              <label for="videoUrl3" class="form-label">YouTube URL 3</label>
               <input type="url" id="videoUrl3" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
             </div>
-            <div class="form-group">
-              <label for="videoDesc3" class="form-label">คำอธิบายสั้น 3</label>
-              <input type="text" id="videoDesc3" class="form-control" placeholder="คำอธิบายสั้นๆ ของคลิป">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="videoDesc3" class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
+                <input type="text" id="videoDesc3" class="form-control" placeholder="คำอธิบายสั้นๆ (ไทย)">
+              </div>
+              <div class="form-group">
+                <label for="videoDescMy3" class="form-label" data-i18n="admin_videos_desc_my">คำอธิบาย (พม่า)</label>
+                <input type="text" id="videoDescMy3" class="form-control" placeholder="အကျဉ်းချုပ်ဖော်ပြချက် (မြန်မာ)">
+              </div>
             </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-dismiss="modal">ยกเลิก</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal" data-i18n="btn_cancel">ยกเลิก</button>
           <button type="submit" class="btn btn-primary" id="btnSaveVideos">
-            <span>💾 บันทึกลิงก์วิดีโอทั้ง 3 ช่อง</span>
+            <span data-i18n="yt_save_all_btn">💾 บันทึกลิงก์วิดีโอทั้ง 3 ช่อง</span>
           </button>
         </div>
       </form>
@@ -251,6 +287,9 @@
 
   <div id="toast-container" class="toast-container"></div>
   <script src="js/config.js"></script>
+  <script src="js/lang/th.js"></script>
+  <script src="js/lang/my.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/theme-seasonal.js"></script>
   <script src="js/auth.js"></script>

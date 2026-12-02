@@ -69,9 +69,11 @@ const Utils = (function() {
     const d = parseDate(val);
     if (!d) return String(val);
     const day = String(d.getDate()).padStart(2, "0");
-    const monthNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const defaultMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const monthNames = (typeof I18n !== "undefined" && Array.isArray(I18n.t("months_short"))) ? I18n.t("months_short") : defaultMonths;
+    const eraOffset = (typeof I18n !== "undefined" && typeof I18n.t("date_era_offset") === "number") ? I18n.t("date_era_offset") : 543;
     const month = monthNames[d.getMonth()] || "";
-    const year = d.getFullYear() + 543; // Thai Buddhist Era
+    const year = d.getFullYear() + eraOffset;
     return `${day} ${month} ${year}`;
   }
 
@@ -80,12 +82,15 @@ const Utils = (function() {
     const d = parseDate(val);
     if (!d) return String(val);
     const day = String(d.getDate()).padStart(2, "0");
-    const monthNames = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const defaultMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const monthNames = (typeof I18n !== "undefined" && Array.isArray(I18n.t("months_short"))) ? I18n.t("months_short") : defaultMonths;
+    const eraOffset = (typeof I18n !== "undefined" && typeof I18n.t("date_era_offset") === "number") ? I18n.t("date_era_offset") : 543;
+    const timeSuffix = (typeof I18n !== "undefined") ? I18n.t("time_suffix") : "น.";
     const month = monthNames[d.getMonth()] || "";
-    const year = d.getFullYear() + 543;
+    const year = d.getFullYear() + eraOffset;
     const hours = String(d.getHours()).padStart(2, "0");
     const mins = String(d.getMinutes()).padStart(2, "0");
-    return `${day} ${month} ${year} ${hours}:${mins} น.`;
+    return `${day} ${month} ${year} ${hours}:${mins} ${timeSuffix}`.trim();
   }
 
   function isToday(val) {
@@ -448,7 +453,7 @@ const Utils = (function() {
       btn = document.createElement("button");
       btn.id = "backToTopBtn";
       btn.className = "back-to-top";
-      btn.title = "เลื่อนกลับขึ้นด้านบน";
+      btn.title = (typeof I18n !== "undefined") ? I18n.t("btn_back_to_top") : "เลื่อนกลับขึ้นด้านบน";
       btn.setAttribute("aria-label", "Back to top");
       btn.innerHTML = ICONS.arrowUp;
       document.body.appendChild(btn);
@@ -458,6 +463,10 @@ const Utils = (function() {
           top: 0,
           behavior: "smooth"
         });
+      });
+
+      window.addEventListener("langchange", () => {
+        if (typeof I18n !== "undefined") btn.title = I18n.t("btn_back_to_top");
       });
     }
 
@@ -503,36 +512,42 @@ const Utils = (function() {
     }
 
     // Populate user profile info in navbar if logged in
-    const user = Auth.getUser();
-    const userContainer = document.getElementById("navUser");
-    if (userContainer) {
-      if (user) {
-        userContainer.innerHTML = `
-          <div class="user-badge animate-fade-in">
-            <div class="avatar">${escapeHtml(user.name ? user.name.charAt(0).toUpperCase() : 'U')}</div>
-            <div class="user-info">
-              <span class="user-name">
-                <span class="pulse-indicator" title="Online"></span>
-                ${escapeHtml(user.name)}
-              </span>
-              <span class="user-role">${escapeHtml(user.position || user.role || 'Employee')} · ${escapeHtml(user.department || '')}${user.plant ? ' (' + escapeHtml(user.plant) + ')' : ''}</span>
+    function renderNavUser() {
+      const user = Auth.getUser();
+      const userContainer = document.getElementById("navUser");
+      const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
+      if (userContainer) {
+        if (user) {
+          userContainer.innerHTML = `
+            <div class="user-badge animate-fade-in">
+              <div class="avatar">${escapeHtml(user.name ? user.name.charAt(0).toUpperCase() : 'U')}</div>
+              <div class="user-info">
+                <span class="user-name">
+                  <span class="pulse-indicator" title="Online"></span>
+                  ${escapeHtml(user.name)}
+                </span>
+                <span class="user-role">${escapeHtml(user.position || user.role || tr('role_employee', 'Employee'))} · ${escapeHtml(user.department || '')}${user.plant ? ' (' + escapeHtml(user.plant) + ')' : ''}</span>
+              </div>
             </div>
-          </div>
-          <button id="btnLogout" class="btn-logout" title="ออกจากระบบ">
-            ${ICONS.logOut}
-          </button>
-        `;
-        document.getElementById("btnLogout").addEventListener("click", () => {
-          Auth.logout();
-        });
-      } else {
-        userContainer.innerHTML = `
-          <a href="login.html" class="btn btn-primary btn-sm">เข้าสู่ระบบ</a>
-        `;
+            <button id="btnLogout" class="btn-logout" title="${escapeHtml(tr('nav_logout', 'ออกจากระบบ'))}">
+              ${ICONS.logOut}
+            </button>
+          `;
+          document.getElementById("btnLogout").addEventListener("click", () => {
+            Auth.logout();
+          });
+        } else {
+          userContainer.innerHTML = `
+            <a href="login.html" class="btn btn-primary btn-sm">${escapeHtml(tr('nav_login', 'เข้าสู่ระบบ'))}</a>
+          `;
+        }
       }
     }
+    renderNavUser();
+    window.addEventListener("langchange", renderNavUser);
 
     // Toggle Admin navigation item visibility
+    const user = Auth.getUser();
     const adminNavLink = document.getElementById("navAdminLink");
     if (adminNavLink) {
       if (user && user.isAdmin) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-page-title-i18n="contact_page_title">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -34,10 +34,10 @@
 
       <nav>
         <ul class="nav-links" id="navLinks">
-          <li><a href="index.html" class="nav-link">ข่าวสารและประกาศ</a></li>
-          <li><a href="apps.html" class="nav-link">ระบบและแอปพลิเคชัน</a></li>
-          <li><a href="contact.html" class="nav-link active">ติดต่อสอบถาม/แจ้งปัญหา</a></li>
-          <li><a href="admin.html" id="navAdminLink" class="nav-link admin-pill" style="display: none;">⚙️ Admin Panel</a></li>
+          <li><a href="index.html" class="nav-link" data-i18n="nav_news">ข่าวสารและประกาศ</a></li>
+          <li><a href="apps.html" class="nav-link" data-i18n="nav_apps">ระบบและแอปพลิเคชัน</a></li>
+          <li><a href="contact.html" class="nav-link active" data-i18n="nav_contact">ติดต่อสอบถาม/แจ้งปัญหา</a></li>
+          <li><a href="admin.html" id="navAdminLink" class="nav-link admin-pill" style="display: none;" data-i18n="nav_admin_pill">⚙️ Admin Panel</a></li>
         </ul>
       </nav>
 
@@ -45,7 +45,7 @@
         <!-- Rendered by auth.js -->
       </div>
 
-      <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" title="ติดตั้งแอปบนอุปกรณ์">
+      <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" data-i18n="nav_install_pwa" data-i18n-title="nav_install_pwa_full" title="ติดตั้งแอปบนอุปกรณ์">
         📲 ติดตั้งแอป
       </button>
 
@@ -61,47 +61,47 @@
       <div class="page-header animate-fade-in" style="text-align: center;">
         <h1 class="page-title" style="justify-content: center;">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          แจ้งปัญหาและติดต่อสอบถาม
+          <span data-i18n="contact_heading">แจ้งปัญหาและติดต่อสอบถาม</span>
         </h1>
-        <p class="page-subtitle">ส่งข้อความแจ้งปัญหาการใช้งานระบบ ขอสิทธิ์การเข้าถึง หรือสอบถามข้อมูลเพิ่มเติม</p>
+        <p class="page-subtitle" data-i18n="contact_subtitle">ส่งข้อความแจ้งปัญหาการใช้งานระบบ ขอสิทธิ์การเข้าถึง หรือสอบถามข้อมูลเพิ่มเติม</p>
       </div>
 
       <div class="card contact-card animate-slide-up">
         <form id="contactForm" autocomplete="off">
           <div class="form-grid-2">
             <div class="form-group">
-              <label for="empId" class="form-label">รหัสพนักงาน (Employee ID) <span style="color: var(--danger);">*</span></label>
-              <input type="text" id="empId" class="form-control" placeholder="เช่น 1673231" required>
+              <label for="empId" class="form-label"><span data-i18n="contact_emp_id">รหัสพนักงาน (Employee ID)</span> <span style="color: var(--danger);">*</span></label>
+              <input type="text" id="empId" class="form-control" data-i18n-placeholder="contact_emp_id_ph" placeholder="เช่น 1673231" required>
             </div>
 
             <div class="form-group">
-              <label for="empName" class="form-label">ชื่อ - นามสกุล (Name)</label>
-              <input type="text" id="empName" class="form-control" placeholder="เช่น Somchai Prasert">
+              <label for="empName" class="form-label" data-i18n="contact_emp_name">ชื่อ - นามสกุล (Name)</label>
+              <input type="text" id="empName" class="form-control" data-i18n-placeholder="contact_emp_name_ph" placeholder="เช่น Somchai Prasert">
             </div>
           </div>
 
           <div class="form-group">
-            <label for="topic" class="form-label">หัวข้อติดต่อ / ปัญหาที่พบ (Topic) <span style="color: var(--danger);">*</span></label>
+            <label for="topic" class="form-label"><span data-i18n="contact_topic">หัวข้อติดต่อ / ปัญหาที่พบ (Topic)</span> <span style="color: var(--danger);">*</span></label>
             <select id="topic" class="form-control" required>
-              <option value="">-- กรุณาเลือกหัวข้อ --</option>
-              <option value="แจ้งปัญหาการใช้งานคอมพิวเตอร์ / ฮาร์ดแวร์">แจ้งปัญหาการใช้งานคอมพิวเตอร์ / ฮาร์ดแวร์</option>
-              <option value="ขอเปิดสิทธิ์หรือรหัสผ่านระบบงาน (ERP, MES, ฯลฯ)">ขอเปิดสิทธิ์หรือรหัสผ่านระบบงาน (ERP, MES, ฯลฯ)</option>
-              <option value="ปัญหาเครือข่ายอินเทอร์เน็ต / Wi-Fi">ปัญหาเครือข่ายอินเทอร์เน็ต / Wi-Fi</option>
-              <option value="สอบถามข้อมูลสวัสดิการหรือฝ่ายบุคคล (HR)">สอบถามข้อมูลสวัสดิการหรือฝ่ายบุคคล (HR)</option>
-              <option value="แจ้งปัญหาด้านความปลอดภัยหรือสิ่งแวดล้อม (SHE)">แจ้งปัญหาด้านความปลอดภัยหรือสิ่งแวดล้อม (SHE)</option>
-              <option value="ข้อเสนอแนะและอื่นๆ">ข้อเสนอแนะและอื่นๆ</option>
+              <option value="" data-i18n="contact_topic_default">-- กรุณาเลือกหัวข้อ --</option>
+              <option value="แจ้งปัญหาการใช้งานคอมพิวเตอร์ / ฮาร์ดแวร์" data-i18n="contact_topic_1">แจ้งปัญหาการใช้งานคอมพิวเตอร์ / ฮาร์ดแวร์</option>
+              <option value="ขอเปิดสิทธิ์หรือรหัสผ่านระบบงาน (ERP, MES, ฯลฯ)" data-i18n="contact_topic_2">ขอเปิดสิทธิ์หรือรหัสผ่านระบบงาน (ERP, MES, ฯลฯ)</option>
+              <option value="ปัญหาเครือข่ายอินเทอร์เน็ต / Wi-Fi" data-i18n="contact_topic_3">ปัญหาเครือข่ายอินเทอร์เน็ต / Wi-Fi</option>
+              <option value="สอบถามข้อมูลสวัสดิการหรือฝ่ายบุคคล (HR)" data-i18n="contact_topic_4">สอบถามข้อมูลสวัสดิการหรือฝ่ายบุคคล (HR)</option>
+              <option value="แจ้งปัญหาด้านความปลอดภัยหรือสิ่งแวดล้อม (SHE)" data-i18n="contact_topic_5">แจ้งปัญหาด้านความปลอดภัยหรือสิ่งแวดล้อม (SHE)</option>
+              <option value="ข้อเสนอแนะและอื่นๆ" data-i18n="contact_topic_6">ข้อเสนอแนะและอื่นๆ</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label for="detail" class="form-label">รายละเอียดเพิ่มเติม (Detail) <span style="color: var(--danger);">*</span></label>
-            <textarea id="detail" class="form-control" rows="5" placeholder="กรุณาระบุรายละเอียด เช่น ชื่อโปรแกรม, เลขเครื่อง, อาการผิดปกติ หรือคำถามที่ต้องการสอบถาม..." required></textarea>
+            <label for="detail" class="form-label"><span data-i18n="contact_detail">รายละเอียดเพิ่มเติม (Detail)</span> <span style="color: var(--danger);">*</span></label>
+            <textarea id="detail" class="form-control" rows="5" data-i18n-placeholder="contact_detail_ph" placeholder="กรุณาระบุรายละเอียด เช่น ชื่อโปรแกรม, เลขเครื่อง, อาการผิดปกติ หรือคำถามที่ต้องการสอบถาม..." required></textarea>
           </div>
 
           <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
             <button type="submit" id="btnSubmitContact" class="btn btn-primary" style="min-width: 160px; height: 46px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span>ส่งข้อมูลแจ้งเรื่อง</span>
+              <span data-i18n="contact_submit">ส่งข้อมูลแจ้งเรื่อง</span>
             </button>
           </div>
         </form>
@@ -119,6 +119,9 @@
 
   <!-- Scripts -->
   <script src="js/config.js"></script>
+  <script src="js/lang/th.js"></script>
+  <script src="js/lang/my.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/theme-seasonal.js"></script>
   <script src="js/auth.js"></script>

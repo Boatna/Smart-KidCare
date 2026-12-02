@@ -31,7 +31,7 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // Session token อายุ 12 ช
 const MAX_LOGIN_FAILS = 5;                  // ใส่ PIN ผิดได้กี่ครั้ง
 const LOCKOUT_SECONDS = 900;                // ล็อก 15 นาที
 const CONTACT_STATUSES = ["Open", "In Progress", "Closed"];
-const NEWS_CACHE_KEY = "news_active_v1";    // แคชรายการข่าว Active (ลดการอ่านชีตซ้ำๆ จาก polling)
+const NEWS_CACHE_KEY = "news_active_v2";    // แคชรายการข่าว Active (ลดการอ่านชีตซ้ำๆ จาก polling)
 const NEWS_CACHE_SEC = 300;                 // แคช 5 นาที
 const CONTACT_RATE_MAX = 5;                 // ส่งเรื่องแจ้งปัญหาได้กี่ครั้ง
 const CONTACT_RATE_WINDOW_SEC = 600;        // ภายในกี่วินาที (10 นาที)
@@ -253,10 +253,10 @@ const SHEET_HEADERS = {
   Admin: ["EmployeeID", "Name", "Role", "Status"],
   LoginLog: ["DateTime", "EmployeeID", "Name", "IP", "Status"],
   LogAdmin: ["DateTime", "AdminID", "Action", "Detail"],
-  News: ["ID", "Title", "Detail", "URL", "ImageUrl", "Category", "Status", "PublishDate"],
-  Apps: ["ID", "AppName", "Description", "URL", "Icon", "Category", "Status", "Type"],
+  News: ["ID", "Title", "Detail", "URL", "ImageUrl", "Category", "Status", "PublishDate", "TitleMy", "DetailMy"],
+  Apps: ["ID", "AppName", "Description", "URL", "Icon", "Category", "Status", "Type", "AppNameMy", "DescriptionMy", "AllowedDepartments"],
   ContactRequest: ["ID", "EmployeeID", "Name", "Topic", "Detail", "CreatedDate", "Status"],
-  Videos: ["ID", "Title", "URL", "Description", "Category", "Order", "Status"],
+  Videos: ["ID", "Title", "URL", "Description", "Category", "Order", "Status", "TitleMy", "DescriptionMy", "CategoryMy"],
   PushSubscriptions: ["DateTime", "EmployeeID", "Name", "Subscription", "UserAgent", "Status"]
 };
 
@@ -369,7 +369,36 @@ const HEADER_ALIASES = {
   // Topic for ContactRequest
   "topic": "topic",
   "เรื่อง": "topic",
-  "หัวข้อติดต่อ": "topic"
+  "หัวข้อติดต่อ": "topic",
+
+  // Bilingual Myanmar fields & Department Access
+  "titlemy": "titlemy",
+  "titlemm": "titlemy",
+  "หัวข้อพม่า": "titlemy",
+  "หัวข้อข่าวพม่า": "titlemy",
+
+  "detailmy": "detailmy",
+  "detailmm": "detailmy",
+  "รายละเอียดพม่า": "detailmy",
+  "เนื้อหาพม่า": "detailmy",
+
+  "appnamemy": "appnamemy",
+  "appnamemm": "appnamemy",
+  "ชื่อแอปพม่า": "appnamemy",
+
+  "descriptionmy": "descriptionmy",
+  "descriptionmm": "descriptionmy",
+  "คำอธิบายพม่า": "descriptionmy",
+
+  "categorymy": "categorymy",
+  "categorymm": "categorymy",
+  "หมวดหมู่พม่า": "categorymy",
+
+  "alloweddepartments": "alloweddepartments",
+  "departments": "alloweddepartments",
+  "deptaccess": "alloweddepartments",
+  "แผนกที่อนุญาต": "alloweddepartments",
+  "สิทธิ์แผนก": "alloweddepartments"
 };
 
 function normalizeHeader_(value) {
@@ -441,12 +470,43 @@ function migrateDatabaseSchema() {
     if (ensureColumn_(news, ["PublishDate", "Publish Date", "Date"]) !== -1) {
       messages.push("News.PublishDate ready");
     }
+    if (ensureColumn_(news, ["URL", "Link"]) !== -1) {
+      messages.push("News.URL ready");
+    }
+    if (ensureColumn_(news, ["TitleMy"]) !== -1) {
+      messages.push("News.TitleMy ready");
+    }
+    if (ensureColumn_(news, ["DetailMy"]) !== -1) {
+      messages.push("News.DetailMy ready");
+    }
   }
 
   const apps = ss.getSheetByName("Apps");
   if (apps) {
     if (ensureColumn_(apps, ["Type"]) !== -1) {
       messages.push("Apps.Type ready");
+    }
+    if (ensureColumn_(apps, ["AppNameMy"]) !== -1) {
+      messages.push("Apps.AppNameMy ready");
+    }
+    if (ensureColumn_(apps, ["DescriptionMy"]) !== -1) {
+      messages.push("Apps.DescriptionMy ready");
+    }
+    if (ensureColumn_(apps, ["AllowedDepartments"]) !== -1) {
+      messages.push("Apps.AllowedDepartments ready");
+    }
+  }
+
+  const videos = ss.getSheetByName("Videos");
+  if (videos) {
+    if (ensureColumn_(videos, ["TitleMy"]) !== -1) {
+      messages.push("Videos.TitleMy ready");
+    }
+    if (ensureColumn_(videos, ["DescriptionMy"]) !== -1) {
+      messages.push("Videos.DescriptionMy ready");
+    }
+    if (ensureColumn_(videos, ["CategoryMy"]) !== -1) {
+      messages.push("Videos.CategoryMy ready");
     }
   }
 
@@ -492,7 +552,7 @@ function getSchemaInfo() {
 // รายการคำสั่ง "อ่านข้อมูล" ทั้งหมด — เรียกได้ทั้งแบบ GET (ไม่มี token) และ POST (แนบ token ใน body)
 // การส่ง token ผ่าน POST ทำให้ token ไม่ไปปรากฏใน URL / ประวัติเบราว์เซอร์ / Log ของเซิร์ฟเวอร์
 const READ_ACTIONS = ["ping", "getNews", "getNewsById", "getApps", "getUsers", "getAdmins", "checkAdmin",
-  "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getVideos", "getSchemaInfo"];
+  "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getVideos", "getSchemaInfo", "getDepartments"];
 
 function handleRead_(action, params, token) {
   params = params || {};
@@ -500,15 +560,18 @@ function handleRead_(action, params, token) {
   if (wantsAll) params.all = "true";
 
   // ---- Authorization ----
-  const ADMIN_ONLY = ["getUsers", "getAdmins", "checkAdmin", "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getSchemaInfo"];
+  const ADMIN_ONLY = ["getUsers", "getAdmins", "checkAdmin", "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getSchemaInfo", "getDepartments"];
   const ALL_FLAG_ACTIONS = ["getNews", "getApps", "getVideos"];
 
+  let sessionEmployeeId = "";
   if (ADMIN_ONLY.indexOf(action) !== -1 || (wantsAll && ALL_FLAG_ACTIONS.indexOf(action) !== -1)) {
     const auth = requireAdmin_(token);
     if (auth.error) return auth.error;
+    sessionEmployeeId = auth.employeeId;
   } else if (action === "getApps") {
     const auth = requireSession_(token);
     if (auth.error) return auth.error;
+    sessionEmployeeId = auth.employeeId;
   }
 
   switch (action) {
@@ -516,7 +579,7 @@ function handleRead_(action, params, token) {
       return { success: true, message: "Employee Portal API is live!", timestamp: new Date().toISOString() };
     case "getNews": return getNewsData(params);
     case "getNewsById": return getNewsByIdData(params.id);
-    case "getApps": return getAppsData(params);
+    case "getApps": return getAppsData(params, sessionEmployeeId);
     case "getUsers": return getUsersData(params);
     case "getAdmins": return getAdminsData();
     case "checkAdmin": return checkAdminStatus(params.employeeId);
@@ -526,6 +589,7 @@ function handleRead_(action, params, token) {
     case "getDashboardStats": return getDashboardStatsData();
     case "getVideos": return getVideosData(params);
     case "getSchemaInfo": return getSchemaInfo();
+    case "getDepartments": return getDepartmentsData();
     default: return { success: false, message: "Unknown GET action: " + action };
   }
 }
@@ -611,6 +675,7 @@ function dispatchPost_(action, payload) {
     case "updateApp": return handleUpdateApp(payload);
     case "deleteApp": return handleDeleteApp(payload);
     case "toggleAppStatus": return handleToggleStatus("Apps", payload.id, payload.status, payload.adminId);
+    case "saveAppPermissions": return handleSaveAppPermissions(payload);
     case "addUser": return handleAddUser(payload);
     case "updateUser": return handleUpdateUser(payload);
     case "changePin": return handleChangePin(payload);
@@ -860,6 +925,8 @@ function getNewsDataUncached_(params) {
   const catCol = findHeaderIndex_(headers, ["category", "cat", "หมวดหมู่", "ประเภทข่าว"]);
   const statusCol = findHeaderIndex_(headers, ["status", "สถานะ", "สถานะการใช้งาน"]);
   const dateCol = findHeaderIndex_(headers, ["publishdate", "date", "วันที่เผยแพร่", "วันที่", "createddate"]);
+  const titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
+  const detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
   const resolvedIdCol = idCol !== -1 ? idCol : 0;
   const resolvedTitleCol = titleCol !== -1 ? titleCol : 1;
@@ -888,7 +955,9 @@ function getNewsDataUncached_(params) {
     list.push({
       id: id,
       title: title,
+      titleMy: titleMyCol !== -1 ? String(row[titleMyCol] || "") : "",
       detail: String(row[resolvedDetailCol] || ""),
+      detailMy: detailMyCol !== -1 ? String(row[detailMyCol] || "") : "",
       imageUrl: String(row[resolvedImgCol] || ""),
       category: String(row[resolvedCatCol] || "General"),
       publishDate: resolvedDateCol !== -1 ? formatDateString(row[resolvedDateCol]) : "",
@@ -919,6 +988,8 @@ function getNewsByIdData(id) {
   const catCol = findHeaderIndex_(headers, ["category", "cat", "หมวดหมู่", "ประเภทข่าว"]);
   const statusCol = findHeaderIndex_(headers, ["status", "สถานะ", "สถานะการใช้งาน"]);
   const dateCol = findHeaderIndex_(headers, ["publishdate", "date", "วันที่เผยแพร่", "วันที่", "createddate"]);
+  const titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
+  const detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
   const resolvedIdCol = idCol !== -1 ? idCol : 0;
   const resolvedTitleCol = titleCol !== -1 ? titleCol : 1;
@@ -940,7 +1011,9 @@ function getNewsByIdData(id) {
         data: {
           id: row[resolvedIdCol],
           title: String(row[resolvedTitleCol] || ""),
+          titleMy: titleMyCol !== -1 ? String(row[titleMyCol] || "") : "",
           detail: String(row[resolvedDetailCol] || ""),
+          detailMy: detailMyCol !== -1 ? String(row[detailMyCol] || "") : "",
           imageUrl: String(row[resolvedImgCol] || ""),
           category: String(row[resolvedCatCol] || "General"),
           publishDate: resolvedDateCol !== -1 ? formatDateString(row[resolvedDateCol]) : "",
@@ -975,6 +1048,9 @@ function getVideosData(params) {
   const catCol = headers.indexOf("category") !== -1 ? headers.indexOf("category") : 4;
   const orderCol = headers.indexOf("order") !== -1 ? headers.indexOf("order") : 5;
   const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 6;
+  const titleMyCol = headers.indexOf("titlemy");
+  const descMyCol = headers.indexOf("descriptionmy");
+  const catMyCol = headers.indexOf("categorymy");
 
   const onlyActive = params && params.all === "true" ? false : true;
 
@@ -991,9 +1067,12 @@ function getVideosData(params) {
     list.push({
       id: id || "yt-" + i,
       title: String(row[titleCol] || "คลิปวิดีโอประชาสัมพันธ์"),
+      titleMy: titleMyCol !== -1 ? String(row[titleMyCol] || "") : "",
       url: url,
       description: String(row[descCol] || ""),
+      descriptionMy: descMyCol !== -1 ? String(row[descMyCol] || "") : "",
       category: String(row[catCol] || "วิดีโอประชาสัมพันธ์"),
+      categoryMy: catMyCol !== -1 ? String(row[catMyCol] || "") : "",
       order: orderCol !== -1 ? Number(row[orderCol]) || i : i,
       status: status
     });
@@ -1029,16 +1108,27 @@ function handleUpdateVideos(payload) {
   }
 
   ensureSheetHeaders_(sheet, SHEET_HEADERS.Videos);
+  ensureColumn_(sheet, ["TitleMy"]);
+  ensureColumn_(sheet, ["DescriptionMy"]);
+  ensureColumn_(sheet, ["CategoryMy"]);
 
-  const rows = videos.map((v, idx) => [
-    v.id || ("yt-" + (idx + 1)),
-    v.title || "",
-    v.url || "",
-    v.description || "",
-    v.category || "วิดีโอประชาสัมพันธ์",
-    idx + 1,
-    v.status || "Active"
-  ]);
+  const headers = getHeaderValues_(sheet).map(normalizeHeader_);
+  const rows = videos.map((v, idx) => {
+    const row = new Array(headers.length).fill("");
+    headers.forEach((h, colIdx) => {
+      if (h === "id") row[colIdx] = v.id || ("yt-" + (idx + 1));
+      else if (h === "title") row[colIdx] = v.title || "";
+      else if (h === "url") row[colIdx] = v.url || "";
+      else if (h === "description" || h === "detail") row[colIdx] = v.description || "";
+      else if (h === "category") row[colIdx] = v.category || "วิดีโอประชาสัมพันธ์";
+      else if (h === "order") row[colIdx] = idx + 1;
+      else if (h === "status") row[colIdx] = v.status || "Active";
+      else if (h === "titlemy") row[colIdx] = v.titleMy || "";
+      else if (h === "descriptionmy") row[colIdx] = v.descriptionMy || "";
+      else if (h === "categorymy") row[colIdx] = v.categoryMy || "";
+    });
+    return row;
+  });
 
   const lastRow = sheet.getLastRow();
   if (lastRow > 1) {
@@ -1048,7 +1138,7 @@ function handleUpdateVideos(payload) {
   }
 
   if (rows.length > 0) {
-    sheet.getRange(2, 1, rows.length, SHEET_HEADERS.Videos.length).setValues(rows.map(r => r.map(safeCell_)));
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows.map(r => r.map(safeCell_)));
   }
 
   recordAdminLog(adminId, "Update Videos", "Updated YouTube showcase videos (3 slots)");
@@ -1175,14 +1265,18 @@ function handleAddNews(payload) {
     }
   }
 
-  // Make the write work on both the old (7-column) and new (8-column) layouts.
+  // Make the write work on both the old (7-column) and new (10-column bilingual) layouts.
   ensureSheetHeaders_(sheet, SHEET_HEADERS.News);
   ensureColumn_(sheet, ["PublishDate", "Publish Date", "Date"]);
   ensureColumn_(sheet, ["URL"]);
+  ensureColumn_(sheet, ["TitleMy"]);
+  ensureColumn_(sheet, ["DetailMy"]);
 
   const id = genId_("N");
   const title = payload.title || "";
+  const titleMy = payload.titleMy || "";
   const detail = payload.detail || "";
+  const detailMy = payload.detailMy || "";
   const category = payload.category || "General";
   const publishDate = payload.publishDate || Utilities.formatDate(new Date(), getSheetTz_(), "yyyy-MM-dd");
   const status = payload.status || "Active";
@@ -1194,7 +1288,9 @@ function handleAddNews(payload) {
   headers.forEach((h, idx) => {
     if (h === "id") newRow[idx] = id;
     else if (h === "title" || h === "appname") newRow[idx] = title;
+    else if (h === "titlemy") newRow[idx] = titleMy;
     else if (h === "detail" || h === "description") newRow[idx] = detail;
+    else if (h === "detailmy") newRow[idx] = detailMy;
     else if (h === "url") newRow[idx] = url;
     else if (h === "imageurl" || h === "icon") newRow[idx] = imageUrl;
     else if (h === "category") newRow[idx] = category;
@@ -1302,22 +1398,32 @@ function handleUpdateNews(payload) {
   let dateCol = findHeaderIndex_(headers, ["publishdate", "date", "วันที่เผยแพร่", "วันที่", "createddate"]);
   const statusCol = findHeaderIndex_(headers, ["status", "สถานะ", "สถานะการใช้งาน"]);
   let urlCol = findHeaderIndex_(headers, ["url", "link", "ลิงก์"]);
+  let titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
+  let detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
   const resolvedIdCol = idCol !== -1 ? idCol : 0;
 
-  // Older News sheets might lack PublishDate or URL column. Create on first edit.
+  // Older News sheets might lack PublishDate, URL, or Myanmar columns. Create on first edit.
   if (dateCol === -1 && payload.publishDate !== undefined) {
     dateCol = ensureColumn_(sheet, ["PublishDate", "Publish Date", "Date"]);
   }
   if (urlCol === -1 && payload.url !== undefined) {
     urlCol = ensureColumn_(sheet, ["URL", "Link", "ลิงก์"]);
   }
+  if (titleMyCol === -1 && payload.titleMy !== undefined) {
+    titleMyCol = ensureColumn_(sheet, ["TitleMy"]);
+  }
+  if (detailMyCol === -1 && payload.detailMy !== undefined) {
+    detailMyCol = ensureColumn_(sheet, ["DetailMy"]);
+  }
 
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][resolvedIdCol]).trim() === id) {
       const rowIndex = i + 1;
       if (payload.title !== undefined && titleCol !== -1) sheet.getRange(rowIndex, titleCol + 1).setValue(safeCell_(payload.title));
+      if (payload.titleMy !== undefined && titleMyCol !== -1) sheet.getRange(rowIndex, titleMyCol + 1).setValue(safeCell_(payload.titleMy));
       if (payload.detail !== undefined && detailCol !== -1) sheet.getRange(rowIndex, detailCol + 1).setValue(safeCell_(payload.detail));
+      if (payload.detailMy !== undefined && detailMyCol !== -1) sheet.getRange(rowIndex, detailMyCol + 1).setValue(safeCell_(payload.detailMy));
       if (payload.imageUrl !== undefined && imgCol !== -1) sheet.getRange(rowIndex, imgCol + 1).setValue(safeCell_(payload.imageUrl));
       if (payload.category !== undefined && catCol !== -1) sheet.getRange(rowIndex, catCol + 1).setValue(safeCell_(payload.category));
       if (payload.publishDate !== undefined && dateCol !== -1) sheet.getRange(rowIndex, dateCol + 1).setValue(safeCell_(payload.publishDate));
@@ -1360,7 +1466,101 @@ function handleDeleteNews(payload) {
   return { success: false, message: "ไม่พบข่าวสารที่ต้องการลบ" };
 }
 
-function getAppsData(params) {
+function parseAllowedDepartments_(value) {
+  let rawList = [];
+  if (Array.isArray(value)) {
+    rawList = value;
+  } else if (value !== undefined && value !== null) {
+    rawList = String(value).split(/[,;\n]+/);
+  }
+  const seen = new Set();
+  const result = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const item = String(rawList[i] || "").trim();
+    if (!item) continue;
+    const low = item.toLowerCase();
+    if (low === "all" || low === "*" || item === "ทั้งหมด" || item === "ทุกแผนก") {
+      return [];
+    }
+    if (!seen.has(low)) {
+      seen.add(low);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+function formatAllowedDepartments_(value) {
+  return parseAllowedDepartments_(value).join(", ");
+}
+
+function getUserDepartment_(employeeId) {
+  if (!employeeId) return "";
+  const sheet = getDB().getSheetByName("Users");
+  if (!sheet) return "";
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return "";
+  const headers = data[0].map(normalizeHeader_);
+  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
+  const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
+  if (deptCol === -1) return "";
+  for (let i = 1; i < data.length; i++) {
+    if (sameEmpId_(data[i][empIdCol], employeeId)) {
+      return String(data[i][deptCol] || "").trim();
+    }
+  }
+  return "";
+}
+
+function isDepartmentAllowed_(userDept, allowedList) {
+  if (!allowedList || allowedList.length === 0) return true;
+  const u = String(userDept || "").trim().toLowerCase();
+  if (!u) return false;
+  return allowedList.some(d => String(d || "").trim().toLowerCase() === u);
+}
+
+function getDepartmentsData() {
+  const ss = getDB();
+  const seen = new Set();
+  const list = [];
+  const addDept = (val) => {
+    const s = String(val || "").trim();
+    if (!s) return;
+    const low = s.toLowerCase();
+    if (low === "all" || low === "*" || s === "ทั้งหมด" || s === "ทุกแผนก") return;
+    if (!seen.has(low)) {
+      seen.add(low);
+      list.push(s);
+    }
+  };
+
+  const usersSheet = ss.getSheetByName("Users");
+  if (usersSheet && usersSheet.getLastRow() > 1) {
+    const uData = usersSheet.getDataRange().getValues();
+    const uHeaders = uData[0].map(normalizeHeader_);
+    const deptCol = uHeaders.indexOf("department") !== -1 ? uHeaders.indexOf("department") : 2;
+    for (let i = 1; i < uData.length; i++) {
+      addDept(uData[i][deptCol]);
+    }
+  }
+
+  const appsSheet = ss.getSheetByName("Apps");
+  if (appsSheet && appsSheet.getLastRow() > 1) {
+    const aData = appsSheet.getDataRange().getValues();
+    const aHeaders = aData[0].map(normalizeHeader_);
+    const allowedCol = aHeaders.indexOf("alloweddepartments");
+    if (allowedCol !== -1) {
+      for (let i = 1; i < aData.length; i++) {
+        parseAllowedDepartments_(aData[i][allowedCol]).forEach(addDept);
+      }
+    }
+  }
+
+  list.sort((a, b) => a.localeCompare(b, "th"));
+  return { success: true, data: list };
+}
+
+function getAppsData(params, employeeId) {
   const ss = getDB();
   const sheet = ss.getSheetByName("Apps");
   if (!sheet) return { success: true, data: [] };
@@ -1378,8 +1578,13 @@ function getAppsData(params) {
   const catCol = headers.indexOf("category") !== -1 ? headers.indexOf("category") : 5;
   const typeCol = headers.indexOf("type") !== -1 ? headers.indexOf("type") : -1;
   const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : -1;
+  const nameMyCol = headers.indexOf("appnamemy");
+  const descMyCol = headers.indexOf("descriptionmy");
+  const allowedCol = headers.indexOf("alloweddepartments");
+
   const list = [];
   const onlyActive = params && params.all === "true" ? false : true;
+  const userDept = onlyActive ? getUserDepartment_(employeeId) : "";
 
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
@@ -1393,6 +1598,11 @@ function getAppsData(params) {
       continue;
     }
 
+    const allowedDepartments = allowedCol !== -1 ? parseAllowedDepartments_(row[allowedCol]) : [];
+    if (onlyActive && !isDepartmentAllowed_(userDept, allowedDepartments)) {
+      continue;
+    }
+
     const url = String(row[urlCol] || "");
     const type = typeCol !== -1 && String(row[typeCol] || "").trim() !== ""
       ? String(row[typeCol]).trim()
@@ -1401,12 +1611,15 @@ function getAppsData(params) {
     list.push({
       id: id,
       appName: appName,
+      appNameMy: nameMyCol !== -1 ? String(row[nameMyCol] || "") : "",
       description: String(row[descCol] || ""),
+      descriptionMy: descMyCol !== -1 ? String(row[descMyCol] || "") : "",
       url: url,
       icon: String(row[iconCol] || "grid"),
       category: String(row[catCol] || "General"),
       type: type,
-      status: status || "Active"
+      status: status || "Active",
+      allowedDepartments: allowedDepartments
     });
   }
 
@@ -1420,15 +1633,21 @@ function handleAddApp(payload) {
 
   ensureSheetHeaders_(sheet, SHEET_HEADERS.Apps);
   ensureColumn_(sheet, ["Type"]);
+  ensureColumn_(sheet, ["AppNameMy"]);
+  ensureColumn_(sheet, ["DescriptionMy"]);
+  ensureColumn_(sheet, ["AllowedDepartments"]);
 
   const id = genId_("APP");
   const appName = payload.appName || "";
+  const appNameMy = payload.appNameMy || "";
   const description = payload.description || "";
+  const descriptionMy = payload.descriptionMy || "";
   const url = payload.url || "";
   const icon = payload.icon || "layout-grid";
   const category = payload.category || "HR";
   const type = payload.type || (url.startsWith("http") ? "External" : "Internal");
   const status = payload.status || "Active";
+  const allowedDepts = formatAllowedDepartments_(payload.allowedDepartments);
 
   const data = sheet.getDataRange().getValues();
   const headers = data[0].map(normalizeHeader_);
@@ -1436,16 +1655,19 @@ function handleAddApp(payload) {
   headers.forEach((h, idx) => {
     if (h === "id") newRow[idx] = id;
     else if (h === "appname" || h === "name" || h === "title") newRow[idx] = appName;
+    else if (h === "appnamemy") newRow[idx] = appNameMy;
     else if (h === "description" || h === "detail") newRow[idx] = description;
+    else if (h === "descriptionmy") newRow[idx] = descriptionMy;
     else if (h === "url") newRow[idx] = url;
     else if (h === "icon" || h === "imageurl") newRow[idx] = icon;
     else if (h === "category") newRow[idx] = category;
     else if (h === "type") newRow[idx] = type;
     else if (h === "status") newRow[idx] = status;
+    else if (h === "alloweddepartments") newRow[idx] = allowedDepts;
   });
   sheet.appendRow(newRow.map(safeCell_));
 
-  recordAdminLog(payload.adminId, "Create App", `Added App ID: ${id} - Name: ${appName}`);
+  recordAdminLog(payload.adminId, "Create App", `Added App ID: ${id} - Name: ${appName} (Depts: ${allowedDepts || "ALL"})`);
   return { success: true, message: "เพิ่มรายการแอปพลิเคชันสำเร็จ", id: id };
 }
 
@@ -1467,22 +1689,39 @@ function handleUpdateApp(payload) {
   const catCol = headers.indexOf("category");
   let typeCol = headers.indexOf("type");
   const statusCol = headers.indexOf("status");
+  let nameMyCol = headers.indexOf("appnamemy");
+  let descMyCol = headers.indexOf("descriptionmy");
+  let allowedCol = headers.indexOf("alloweddepartments");
 
-  // Add the missing Type column on first edit of an old sheet.
+  // Add missing columns on first edit of an old sheet.
   if (typeCol === -1 && payload.type !== undefined) {
     typeCol = ensureColumn_(sheet, ["Type"]);
+  }
+  if (nameMyCol === -1 && payload.appNameMy !== undefined) {
+    nameMyCol = ensureColumn_(sheet, ["AppNameMy"]);
+  }
+  if (descMyCol === -1 && payload.descriptionMy !== undefined) {
+    descMyCol = ensureColumn_(sheet, ["DescriptionMy"]);
+  }
+  if (allowedCol === -1 && payload.allowedDepartments !== undefined) {
+    allowedCol = ensureColumn_(sheet, ["AllowedDepartments"]);
   }
 
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][idCol]).trim() === id) {
       const rowIndex = i + 1;
       if (payload.appName !== undefined && nameCol !== -1) sheet.getRange(rowIndex, nameCol + 1).setValue(safeCell_(payload.appName));
+      if (payload.appNameMy !== undefined && nameMyCol !== -1) sheet.getRange(rowIndex, nameMyCol + 1).setValue(safeCell_(payload.appNameMy));
       if (payload.description !== undefined && descCol !== -1) sheet.getRange(rowIndex, descCol + 1).setValue(safeCell_(payload.description));
+      if (payload.descriptionMy !== undefined && descMyCol !== -1) sheet.getRange(rowIndex, descMyCol + 1).setValue(safeCell_(payload.descriptionMy));
       if (payload.url !== undefined && urlCol !== -1) sheet.getRange(rowIndex, urlCol + 1).setValue(safeCell_(payload.url));
       if (payload.icon !== undefined && iconCol !== -1) sheet.getRange(rowIndex, iconCol + 1).setValue(safeCell_(payload.icon));
       if (payload.category !== undefined && catCol !== -1) sheet.getRange(rowIndex, catCol + 1).setValue(safeCell_(payload.category));
       if (payload.type !== undefined && typeCol !== -1) sheet.getRange(rowIndex, typeCol + 1).setValue(safeCell_(payload.type));
       if (payload.status !== undefined && statusCol !== -1) sheet.getRange(rowIndex, statusCol + 1).setValue(safeCell_(payload.status));
+      if (payload.allowedDepartments !== undefined && allowedCol !== -1) {
+        sheet.getRange(rowIndex, allowedCol + 1).setValue(safeCell_(formatAllowedDepartments_(payload.allowedDepartments)));
+      }
 
       recordAdminLog(payload.adminId, "Update App", `Updated App ID: ${id} - Name: ${payload.appName || data[i][nameCol]}`);
       return { success: true, message: "อัปเดตข้อมูลแอปสำเร็จ" };
@@ -1490,6 +1729,42 @@ function handleUpdateApp(payload) {
   }
 
   return { success: false, message: "ไม่พบแอปที่ต้องการแก้ไข" };
+}
+
+function handleSaveAppPermissions(payload) {
+  const ss = getDB();
+  const sheet = ss.getSheetByName("Apps");
+  if (!sheet) return { success: false, message: "Apps sheet not found" };
+
+  if (!Array.isArray(payload.permissions)) {
+    return { success: false, message: "Invalid permissions payload" };
+  }
+
+  ensureSheetHeaders_(sheet, SHEET_HEADERS.Apps);
+  const allowedCol = ensureColumn_(sheet, ["AllowedDepartments"]);
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return { success: false, message: "Apps sheet is empty" };
+
+  const headers = data[0].map(normalizeHeader_);
+  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
+  const rowById = {};
+  for (let i = 1; i < data.length; i++) {
+    const rowId = String(data[i][idCol] || "").trim();
+    if (rowId) rowById[rowId] = i + 1;
+  }
+
+  let updated = 0;
+  payload.permissions.forEach((item) => {
+    if (!item || !item.id) return;
+    const rowIndex = rowById[String(item.id).trim()];
+    if (!rowIndex) return;
+    const formatted = formatAllowedDepartments_(item.allowedDepartments);
+    sheet.getRange(rowIndex, allowedCol + 1).setValue(safeCell_(formatted));
+    updated++;
+  });
+
+  recordAdminLog(payload.adminId, "Update App Permissions", `Updated department access for ${updated} app(s)`);
+  return { success: true, message: `บันทึกสิทธิ์แผนกสำหรับ ${updated} แอปพลิเคชันสำเร็จ` };
 }
 
 function handleDeleteApp(payload) {

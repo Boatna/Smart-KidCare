@@ -1,4 +1,4 @@
-const CACHE_NAME = "emp-portal-v2.8";
+const CACHE_NAME = "emp-portal-v3.0";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -9,6 +9,9 @@ const ASSETS_TO_CACHE = [
   "./css/styles.css",
   "./css/responsive.css",
   "./js/config.js",
+  "./js/lang/th.js",
+  "./js/lang/my.js",
+  "./js/i18n.js",
   "./js/utils.js",
   "./js/auth.js",
   "./js/api.js",

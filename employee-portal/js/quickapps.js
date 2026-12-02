@@ -3,6 +3,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!grid) return;
 
   const MAX_ITEMS = 8;
+  const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
+  const pick = (obj, thKey, myKey) => (typeof I18n !== "undefined" ? I18n.pick(obj, thKey, myKey) : (obj && obj[thKey]) || "");
+  let cachedList = null;
+  let lastError = null;
 
   const SVG = (inner) =>
     '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
@@ -34,25 +38,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function render(list) {
     if (!list.length) {
-      showEmpty("<p>ยังไม่มีระบบงานที่เปิดใช้งาน</p>");
+      showEmpty("<p>" + Utils.escapeHtml(tr("quick_apps_empty", "ยังไม่มีระบบงานที่เปิดใช้งาน")) + "</p>");
       return;
     }
     grid.innerHTML = list.slice(0, MAX_ITEMS).map((app) => {
       const isExternal = app.type === "External" || (app.url && /^https?:/i.test(app.url));
       const target = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
+      const name = pick(app, "appName", "appNameMy");
+      const desc = pick(app, "description", "descriptionMy");
       return (
         '<a class="quick-app" href="' + Utils.escapeHtml(Utils.safeUrl(app.url)) + '"' + target +
-        ' title="' + Utils.escapeHtml(app.description || app.appName) + '">' +
+        ' title="' + Utils.escapeHtml(desc || name) + '">' +
           '<span class="quick-app-icon">' + iconFor(app.icon || app.category) + '</span>' +
-          '<span class="quick-app-name">' + Utils.escapeHtml(app.appName) + '</span>' +
+          '<span class="quick-app-name">' + Utils.escapeHtml(name) + '</span>' +
         '</a>'
       );
     }).join("");
   }
 
+  function renderAuthEmpty() {
+    showEmpty(
+      '<p>' + Utils.escapeHtml(tr("quick_apps_login_prompt", "เข้าสู่ระบบเพื่อใช้ทางลัดไปยังระบบงานของคุณ")) + '</p>' +
+      '<a class="btn btn-primary btn-sm" href="login.html">' + Utils.escapeHtml(tr("nav_login", "เข้าสู่ระบบ")) + '</a>'
+    );
+  }
+
   async function load() {
     if (!Auth.isLoggedIn()) {
-      showEmpty('<p>เข้าสู่ระบบเพื่อใช้ทางลัดไปยังระบบงานของคุณ</p><a class="btn btn-primary btn-sm" href="login.html">เข้าสู่ระบบ</a>');
+      renderAuthEmpty();
       return;
     }
 
@@ -61,14 +74,28 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const res = await API.get("getApps");
       if (res && res.success && Array.isArray(res.data)) {
-        render(res.data);
+        cachedList = res.data;
+        lastError = null;
+        render(cachedList);
       } else {
-        showEmpty("<p>" + Utils.escapeHtml((res && res.message) || "ไม่สามารถโหลดระบบงานได้") + "</p>");
+        lastError = (res && res.message) || tr("quick_apps_load_error", "ไม่สามารถโหลดระบบงานได้");
+        showEmpty("<p>" + Utils.escapeHtml(lastError) + "</p>");
       }
     } catch (e) {
-      showEmpty("<p>เกิดข้อผิดพลาดในการโหลดข้อมูล</p>");
+      lastError = tr("error_load", "เกิดข้อผิดพลาดในการโหลดข้อมูล");
+      showEmpty("<p>" + Utils.escapeHtml(lastError) + "</p>");
     }
   }
+
+  window.addEventListener("langchange", () => {
+    if (!Auth.isLoggedIn()) {
+      renderAuthEmpty();
+    } else if (cachedList !== null) {
+      render(cachedList);
+    } else if (lastError !== null) {
+      showEmpty("<p>" + Utils.escapeHtml(tr("quick_apps_load_error", "ไม่สามารถโหลดระบบงานได้")) + "</p>");
+    }
+  });
 
   load();
 });

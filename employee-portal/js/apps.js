@@ -5,6 +5,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   Utils.setupNavbar();
 
+  const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
+  const pick = (obj, thKey, myKey) => (typeof I18n !== "undefined" ? I18n.pick(obj, thKey, myKey) : (obj && obj[thKey]) || "");
+  const catLabel = (c) => (typeof I18n !== "undefined" ? I18n.tCategory(c) : (c || "App"));
+
   let appsList = [];
   let currentCategory = "ALL";
   let searchQuery = "";
@@ -23,10 +27,10 @@ document.addEventListener("DOMContentLoaded", () => {
         appsList = res.data;
         renderApps();
       } else {
-        showError(res.message || "ไม่สามารถดึงข้อมูลแอปพลิเคชันได้");
+        showError(res.message || tr("apps_fetch_error", "ไม่สามารถดึงข้อมูลแอปพลิเคชันได้"));
       }
     } catch (e) {
-      showError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
+      showError(tr("error_load", "เกิดข้อผิดพลาดในการโหลดข้อมูล"));
     }
   }
 
@@ -36,7 +40,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q ||
         (app.appName && app.appName.toLowerCase().includes(q)) ||
-        (app.description && app.description.toLowerCase().includes(q));
+        (app.appNameMy && app.appNameMy.toLowerCase().includes(q)) ||
+        (app.description && app.description.toLowerCase().includes(q)) ||
+        (app.descriptionMy && app.descriptionMy.toLowerCase().includes(q));
 
       return matchesCat && matchesSearch;
     });
@@ -45,8 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
       appsGrid.innerHTML = `
         <div class="empty-state animate-fade-in" style="grid-column: 1 / -1;">
           <div class="empty-state-icon">📱</div>
-          <h3>ไม่พบแอปพลิเคชัน</h3>
-          <p class="empty-state-text">ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น</p>
+          <h3>${Utils.escapeHtml(tr("apps_empty_title", "ไม่พบแอปพลิเคชัน"))}</h3>
+          <p class="empty-state-text">${Utils.escapeHtml(tr("apps_empty_desc", "ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น"))}</p>
         </div>
       `;
       return;
@@ -58,6 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const catBadge = getCategoryBadgeClass(app.category);
       const iconSvg = getAppIconSvg(app.icon || app.category);
       const delay = Math.min(index * 0.05, 0.4);
+      const name = pick(app, "appName", "appNameMy");
+      const desc = pick(app, "description", "descriptionMy");
 
       return `
         <a href="${Utils.escapeHtml(Utils.safeUrl(app.url))}" ${targetAttr} class="app-card animate-slide-up" style="animation-delay: ${delay}s;">
@@ -65,16 +73,16 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="app-icon-box">
               ${iconSvg}
             </div>
-            <span class="badge ${catBadge}">${Utils.escapeHtml(app.category || 'App')}</span>
+            <span class="badge ${catBadge}">${Utils.escapeHtml(catLabel(app.category))}</span>
           </div>
-          <h3 class="app-card-title">${Utils.escapeHtml(app.appName)}</h3>
-          <p class="app-card-desc">${Utils.escapeHtml(app.description)}</p>
+          <h3 class="app-card-title">${Utils.escapeHtml(name)}</h3>
+          <p class="app-card-desc">${Utils.escapeHtml(desc)}</p>
           <div class="app-card-footer">
             <span class="app-type-tag">
-              ${isExternal ? '🔗 ลิงก์ภายนอก' : '🏢 ระบบภายใน'}
+              ${Utils.escapeHtml(isExternal ? tr("apps_type_external", "🔗 ลิงก์ภายนอก") : tr("apps_type_internal", "🏢 ระบบภายใน"))}
             </span>
             <span class="app-link-btn">
-              เปิดใช้งาน ${Utils.getIcon('externalLink')}
+              ${Utils.escapeHtml(tr("apps_open_btn", "เปิดใช้งาน"))} ${Utils.getIcon('externalLink')}
             </span>
           </div>
         </a>
@@ -127,9 +135,9 @@ document.addEventListener("DOMContentLoaded", () => {
     appsGrid.innerHTML = `
       <div class="empty-state animate-fade-in" style="grid-column: 1 / -1;">
         <div class="empty-state-icon">⚠️</div>
-        <h3>เกิดข้อผิดพลาด</h3>
+        <h3>${Utils.escapeHtml(tr("error_title", "เกิดข้อผิดพลาด"))}</h3>
         <p class="empty-state-text">${Utils.escapeHtml(msg)}</p>
-        <button class="btn btn-secondary btn-sm" onclick="location.reload()" style="margin-top: 1rem;">ลองใหม่อีกครั้ง</button>
+        <button class="btn btn-secondary btn-sm" onclick="location.reload()" style="margin-top: 1rem;">${Utils.escapeHtml(tr("btn_retry", "ลองใหม่อีกครั้ง"))}</button>
       </div>
     `;
   }
@@ -152,6 +160,10 @@ document.addEventListener("DOMContentLoaded", () => {
       currentCategory = btn.getAttribute("data-category") || "ALL";
       renderApps();
     });
+  });
+
+  window.addEventListener("langchange", () => {
+    renderApps();
   });
 
   loadApps();

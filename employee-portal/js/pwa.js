@@ -22,6 +22,10 @@ const PWA = (function () {
   let deferredPrompt = null;
   let activePrompt = null;
 
+  function tr(key, fallback, vars) {
+    return (typeof I18n !== "undefined") ? I18n.t(key, vars) : fallback;
+  }
+
   function toast(message, type, duration) {
     if (typeof Utils !== "undefined" && Utils.showToast) {
       Utils.showToast(message, type || "info", duration || 4000);
@@ -498,12 +502,16 @@ const PWA = (function () {
     btn.addEventListener("click", async () => {
       const perm = Notification.permission;
       if (perm === "granted") {
-        toast("🔔 เปิดรับแจ้งเตือนอยู่แล้ว จะแจ้งเมื่อมีข่าวใหม่", "info", 3500);
+        toast(tr("pwa_notif_already", "🔔 เปิดรับแจ้งเตือนอยู่แล้ว จะแจ้งเมื่อมีข่าวใหม่"), "info", 3500);
       } else if (perm === "denied") {
-        toast("การแจ้งเตือนถูกปิดไว้ กรุณาเปิดในการตั้งค่าของเบราว์เซอร์/แอปบนเครื่อง", "warning", 5000);
+        toast(tr("pwa_notif_denied", "การแจ้งเตือนถูกปิดไว้ กรุณาเปิดในการตั้งค่าของเบราว์เซอร์/แอปบนเครื่อง"), "warning", 5000);
       } else {
         await requestNotificationPermission();
       }
+    });
+
+    window.addEventListener("langchange", () => {
+      updateNotificationButtonUI(Notification.permission);
     });
   }
 
@@ -513,25 +521,26 @@ const PWA = (function () {
 
     if (permission === "granted") {
       btn.innerHTML = '<span>🔔</span><span class="notification-status-dot active"></span>';
-      btn.title = "เปิดรับแจ้งเตือนข่าวใหม่อยู่";
+      btn.title = tr("pwa_notif_btn_granted", "เปิดรับแจ้งเตือนข่าวใหม่อยู่");
     } else {
       btn.innerHTML = '<span>🔕</span><span class="notification-status-dot"></span>';
       btn.title = permission === "denied"
-        ? "การแจ้งเตือนถูกปิดไว้ในตั้งค่าเครื่อง"
-        : "กดเพื่อเปิดรับแจ้งเตือนข่าวใหม่";
+        ? tr("pwa_notif_btn_denied", "การแจ้งเตือนถูกปิดไว้ในตั้งค่าเครื่อง")
+        : tr("pwa_notif_btn_default", "กดเพื่อเปิดรับแจ้งเตือนข่าวใหม่");
     }
   }
 
   function announceNews(fresh) {
+    const pickTitle = (n) => (typeof I18n !== "undefined" ? I18n.pick(n, "title", "titleMy") : n.title);
     const single = fresh.length === 1;
-    const title = single ? "📢 ข่าวใหม่" : "📢 มีข่าวใหม่ " + fresh.length + " รายการ";
+    const title = single ? tr("pwa_notif_title_single", "📢 ข่าวใหม่") : tr("pwa_notif_title_multi", "📢 มีข่าวใหม่ " + fresh.length + " รายการ", { n: fresh.length });
     const body = single
-      ? fresh[0].title
-      : fresh.slice(0, 3).map((n) => "• " + n.title).join("\n");
+      ? pickTitle(fresh[0])
+      : fresh.slice(0, 3).map((n) => "• " + pickTitle(n)).join("\n");
     const url = single ? "./index.html?newsId=" + encodeURIComponent(fresh[0].id) : "./index.html";
 
     if (document.visibilityState === "visible") {
-      toast(single ? "📢 ข่าวใหม่: " + fresh[0].title : title, "info", 6000);
+      toast(single ? title + ": " + pickTitle(fresh[0]) : title, "info", 6000);
     } else {
       showSystemNotification(title, body, url, "emp-portal-news");
     }

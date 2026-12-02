@@ -1,5 +1,5 @@
 const CONFIG = {
-  GAS_API_URL: "https://script.google.com/macros/s/AKfycbzPHCbm36lTz_nWt2ffTjS0RrSwZ-a2TOI6w_iE_Q9RW9XI1NxmKcEl51aricd3g0j_/exec",
+  GAS_API_URL: "https://script.google.com/macros/s/AKfycbxuLkDR-scspNJJMs60ZRHGzAmn1JpKs2gV2djqsx5BbCG28PW0uj3ybbjCgTMiYf3N/exec",
 
   APP_NAME: "Employee Portal",
   APP_VERSION: "1.0.0",

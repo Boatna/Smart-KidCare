@@ -60,6 +60,14 @@ body.has-shell {
   .has-shell .user-badge { padding: 0; border: 0; background: transparent; }
   .has-shell .user-badge .user-info { display: none; }
 }
+@media (max-width: 440px) {
+  .has-shell .brand span { display: none; }
+  .has-shell .brand { flex: 0 0 auto; margin-right: auto; }
+  .has-shell .nav-container { gap: .3rem; padding: 0 .5rem; }
+  .has-shell .nav-mobile-toggle,
+  .has-shell .btn-logout,
+  .has-shell .btn-notification-nav { width: 38px; height: 38px; }
+}
 
 .app-sidebar {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 1050;

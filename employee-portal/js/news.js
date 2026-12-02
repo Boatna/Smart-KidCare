@@ -2,9 +2,14 @@ document.addEventListener("DOMContentLoaded", () => {
   Utils.setupNavbar();
   Utils.initModals();
 
+  const tr = (k, fb, vars) => (typeof I18n !== "undefined" ? I18n.t(k, vars) : fb);
+  const pick = (obj, thKey, myKey) => (typeof I18n !== "undefined" ? I18n.pick(obj, thKey, myKey) : (obj && obj[thKey]) || "");
+  const catLabel = (c) => (typeof I18n !== "undefined" ? I18n.tCategory(c) : (c || "General"));
+
   let newsList = [];
   let currentCategory = "ALL";
   let searchQuery = "";
+  let activeDetailNewsId = null;
 
   const newsGrid = document.getElementById("newsGrid");
   const searchInput = document.getElementById("searchNews");
@@ -48,29 +53,31 @@ document.addEventListener("DOMContentLoaded", () => {
       const rawImgUrl = item.imageUrl || "";
       const imgUrl = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
       const catClass = getCategoryBadgeClass(item.category);
+      const itemTitle = pick(item, "title", "titleMy");
+      const itemDetail = pick(item, "detail", "detailMy");
 
       return `
         <div class="carousel-slide ${idx === 0 ? 'active' : ''}" data-index="${idx}" data-id="${Utils.escapeHtml(item.id)}" onclick="openNewsDetail(this.dataset.id)">
           <div class="carousel-slide-content">
             <div class="carousel-slide-meta">
-              <span class="badge ${catClass}">${Utils.escapeHtml(item.category || 'General')}</span>
-              ${isTodayItem ? '<span class="badge badge-today">🔥 ข่าววันนี้</span>' : ''}
+              <span class="badge ${catClass}">${Utils.escapeHtml(catLabel(item.category))}</span>
+              ${isTodayItem ? `<span class="badge badge-today">${Utils.escapeHtml(tr("news_carousel_today", "🔥 ข่าววันนี้"))}</span>` : ''}
               <span class="carousel-date">
                 ${Utils.getIcon('calendar')}
                 <span>${Utils.formatDate(item.publishDate)}</span>
               </span>
             </div>
-            <h2 class="carousel-slide-title">${Utils.escapeHtml(item.title)}</h2>
-            <p class="carousel-slide-desc">${Utils.escapeHtml(item.detail)}</p>
+            <h2 class="carousel-slide-title">${Utils.escapeHtml(itemTitle)}</h2>
+            <p class="carousel-slide-desc">${Utils.escapeHtml(itemDetail)}</p>
             <div class="carousel-slide-action">
               <span class="btn btn-primary btn-carousel-read">
-                <span>อ่านรายละเอียดข่าวนี้</span>
+                <span>${Utils.escapeHtml(tr("news_carousel_read", "อ่านรายละเอียดข่าวนี้"))}</span>
                 <span>→</span>
               </span>
             </div>
           </div>
           <div class="carousel-slide-media">
-            <img src="${Utils.escapeHtml(imgUrl)}" alt="${Utils.escapeHtml(item.title)}" class="carousel-slide-img" loading="lazy" data-raw="${Utils.escapeHtml(rawImgUrl)}" onerror="Utils.handleImageError(this, this.dataset.raw)">
+            <img src="${Utils.escapeHtml(imgUrl)}" alt="${Utils.escapeHtml(itemTitle)}" class="carousel-slide-img" loading="lazy" data-raw="${Utils.escapeHtml(rawImgUrl)}" onerror="Utils.handleImageError(this, this.dataset.raw)">
             <div class="carousel-slide-media-overlay"></div>
           </div>
         </div>
@@ -267,10 +274,10 @@ document.addEventListener("DOMContentLoaded", () => {
         renderNews();
         openNewsFromQuery();
       } else {
-        showError(res.message || "ไม่สามารถดึงข้อมูลข่าวสารได้");
+        showError(res.message || tr("news_fetch_error", "ไม่สามารถดึงข้อมูลข่าวสารได้"));
       }
     } catch (e) {
-      showError("เกิดข้อผิดพลาดในการโหลดข้อมูล");
+      showError(tr("error_load", "เกิดข้อผิดพลาดในการโหลดข้อมูล"));
     }
   }
 
@@ -280,7 +287,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q ||
         (item.title && item.title.toLowerCase().includes(q)) ||
-        (item.detail && item.detail.toLowerCase().includes(q));
+        (item.titleMy && item.titleMy.toLowerCase().includes(q)) ||
+        (item.detail && item.detail.toLowerCase().includes(q)) ||
+        (item.detailMy && item.detailMy.toLowerCase().includes(q));
 
       return matchesCat && matchesSearch;
     });
@@ -289,8 +298,8 @@ document.addEventListener("DOMContentLoaded", () => {
       newsGrid.innerHTML = `
         <div class="empty-state animate-fade-in" style="grid-column: 1 / -1;">
           <div class="empty-state-icon">📰</div>
-          <h3>ไม่พบข่าวสารที่ค้นหา</h3>
-          <p class="empty-state-text">ลองเปลี่ยนคำค้นหาหรือตัวกรองหมวดหมู่อีกครั้ง</p>
+          <h3>${Utils.escapeHtml(tr("news_empty_title", "ไม่พบข่าวสารที่ค้นหา"))}</h3>
+          <p class="empty-state-text">${Utils.escapeHtml(tr("news_empty_desc", "ลองเปลี่ยนคำค้นหาหรือตัวกรองหมวดหมู่อีกครั้ง"))}</p>
         </div>
       `;
       return;
@@ -302,23 +311,25 @@ document.addEventListener("DOMContentLoaded", () => {
       const catClass = getCategoryBadgeClass(item.category);
       const isTodayItem = Utils.isToday(item.publishDate);
       const delay = Math.min(index * 0.05, 0.4);
+      const itemTitle = pick(item, "title", "titleMy");
+      const itemDetail = pick(item, "detail", "detailMy");
 
       return `
         <article class="news-card animate-slide-up" style="animation-delay: ${delay}s;" data-id="${Utils.escapeHtml(item.id)}" onclick="openNewsDetail(this.dataset.id)">
           <div class="news-card-img-wrapper">
-            <span class="badge ${catClass} news-card-badge">${Utils.escapeHtml(item.category || 'General')}</span>
-            ${isTodayItem ? '<span class="badge badge-today news-card-badge-today">🔥 วันนี้</span>' : ''}
-            <img src="${Utils.escapeHtml(imgUrl)}" alt="${Utils.escapeHtml(item.title)}" class="news-card-img" loading="lazy" data-raw="${Utils.escapeHtml(rawImgUrl)}" onerror="Utils.handleImageError(this, this.dataset.raw)">
+            <span class="badge ${catClass} news-card-badge">${Utils.escapeHtml(catLabel(item.category))}</span>
+            ${isTodayItem ? `<span class="badge badge-today news-card-badge-today">${Utils.escapeHtml(tr("news_today_badge", "🔥 วันนี้"))}</span>` : ''}
+            <img src="${Utils.escapeHtml(imgUrl)}" alt="${Utils.escapeHtml(itemTitle)}" class="news-card-img" loading="lazy" data-raw="${Utils.escapeHtml(rawImgUrl)}" onerror="Utils.handleImageError(this, this.dataset.raw)">
           </div>
           <div class="news-card-body">
             <div class="news-card-date">
               ${Utils.getIcon('calendar')}
               <span>${Utils.formatDate(item.publishDate)}</span>
             </div>
-            <h3 class="news-card-title">${Utils.escapeHtml(item.title)}</h3>
-            <p class="news-card-desc">${Utils.escapeHtml(item.detail)}</p>
+            <h3 class="news-card-title">${Utils.escapeHtml(itemTitle)}</h3>
+            <p class="news-card-desc">${Utils.escapeHtml(itemDetail)}</p>
             <div class="news-card-footer">
-              <span>อ่านรายละเอียด</span>
+              <span>${Utils.escapeHtml(tr("news_read_more", "อ่านรายละเอียด"))}</span>
               <span style="transition: transform 0.2s ease;">→</span>
             </div>
           </div>
@@ -341,9 +352,9 @@ document.addEventListener("DOMContentLoaded", () => {
     newsGrid.innerHTML = `
       <div class="empty-state animate-fade-in" style="grid-column: 1 / -1;">
         <div class="empty-state-icon">⚠️</div>
-        <h3>เกิดข้อผิดพลาด</h3>
+        <h3>${Utils.escapeHtml(tr("error_title", "เกิดข้อผิดพลาด"))}</h3>
         <p class="empty-state-text">${Utils.escapeHtml(msg)}</p>
-        <button class="btn btn-secondary btn-sm" onclick="location.reload()" style="margin-top: 1rem;">ลองใหม่อีกครั้ง</button>
+        <button class="btn btn-secondary btn-sm" onclick="location.reload()" style="margin-top: 1rem;">${Utils.escapeHtml(tr("btn_retry", "ลองใหม่อีกครั้ง"))}</button>
       </div>
     `;
   }
@@ -371,9 +382,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Popup Modal Handler
-  window.openNewsDetail = function(id) {
-    const item = newsList.find(n => String(n.id) === String(id));
-    if (!item) return;
+  function populateNewsDetailModal(item) {
+    const itemTitle = pick(item, "title", "titleMy");
+    const itemDetail = pick(item, "detail", "detailMy");
 
     const modalTitle = document.getElementById("modalNewsTitle");
     const modalImage = document.getElementById("modalNewsImage");
@@ -382,20 +393,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const modalDetail = document.getElementById("modalNewsDetail");
     const modalLink = document.getElementById("modalNewsLink");
 
-    if (modalTitle) modalTitle.innerText = item.title;
+    if (modalTitle) modalTitle.innerText = itemTitle;
     if (modalImage) {
       const rawImgUrl = item.imageUrl || "";
       modalImage.dataset.triedThumbnail = "";
       modalImage.onerror = () => Utils.handleImageError(modalImage, rawImgUrl);
       modalImage.src = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
-      modalImage.alt = item.title;
+      modalImage.alt = itemTitle;
     }
     if (modalDate) modalDate.innerText = Utils.formatDate(item.publishDate);
     if (modalCategory) {
-      modalCategory.innerText = item.category || "General";
+      modalCategory.innerText = catLabel(item.category);
       modalCategory.className = `badge ${getCategoryBadgeClass(item.category)}`;
     }
-    if (modalDetail) modalDetail.innerText = item.detail;
+    if (modalDetail) modalDetail.innerText = itemDetail;
 
     if (modalLink) {
       const safeLink = Utils.safeUrl(item.url);
@@ -407,7 +418,13 @@ document.addEventListener("DOMContentLoaded", () => {
         modalLink.style.display = "none";
       }
     }
+  }
 
+  window.openNewsDetail = function(id) {
+    const item = newsList.find(n => String(n.id) === String(id));
+    if (!item) return;
+    activeDetailNewsId = item.id;
+    populateNewsDetailModal(item);
     Utils.openModal("newsDetailModal");
   };
 
@@ -469,10 +486,10 @@ document.addEventListener("DOMContentLoaded", () => {
     for (let i = 0; i < 3; i++) {
       slots.push(youtubeVideos[i] || (CONFIG.YOUTUBE_VIDEOS && CONFIG.YOUTUBE_VIDEOS[i]) || {
         id: `yt-${i + 1}`,
-        title: `วิดีโอประชาสัมพันธ์ ช่องที่ ${i + 1}`,
+        title: tr("yt_default_title", `วิดีโอประชาสัมพันธ์ ช่องที่ ${i + 1}`, { n: i + 1 }),
         url: "https://www.youtube.com/watch?v=ScMzIvxBSi4",
-        category: "ประชาสัมพันธ์",
-        description: "ติดตามข่าวสารและวิดีโอแนะนำการปฏิบัติงานผ่านช่องทางนี้"
+        category: tr("yt_default_cat", "ประชาสัมพันธ์"),
+        description: tr("yt_default_desc", "ติดตามข่าวสารและวิดีโอแนะนำการปฏิบัติงานผ่านช่องทางนี้")
       });
     }
 
@@ -481,35 +498,38 @@ document.addEventListener("DOMContentLoaded", () => {
       const videoId = Utils.extractYouTubeId(item.url);
       const watchUrl = videoId ? `https://www.youtube.com/watch?v=${videoId}` : (Utils.safeUrl(item.url) || "https://www.youtube.com");
       const slotNum = idx + 1;
+      const vidTitle = pick(item, "title", "titleMy");
+      const vidDesc = pick(item, "description", "descriptionMy") || tr("yt_default_desc", "รับชมวิดีโอสาระน่ารู้และคู่มือการทำงาน");
+      const vidCat = pick(item, "category", "categoryMy") || tr("yt_default_cat", "วิดีโอ");
 
       return `
         <div class="youtube-card animate-slide-up" style="animation-delay: ${idx * 0.1}s;">
           <div class="youtube-player-wrapper">
-            <span class="youtube-slot-badge">ช่องที่ ${slotNum}</span>
+            <span class="youtube-slot-badge">${Utils.escapeHtml(tr("yt_slot_badge", `ช่องที่ ${slotNum}`, { n: slotNum }))}</span>
             ${embedUrl ? `
               <iframe 
                 src="${embedUrl}" 
-                title="${Utils.escapeHtml(item.title)}" 
+                title="${Utils.escapeHtml(vidTitle)}" 
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
                 allowfullscreen 
                 loading="lazy">
               </iframe>
             ` : `
               <div class="youtube-placeholder">
-                <p>ไม่พบคลิปวิดีโอ</p>
+                <p>${Utils.escapeHtml(tr("yt_no_video", "ไม่พบคลิปวิดีโอ"))}</p>
               </div>
             `}
           </div>
           <div class="youtube-card-body">
             <div class="youtube-card-meta">
-              <span class="badge badge-secondary">${Utils.escapeHtml(item.category || 'วิดีโอ')}</span>
-              <span class="youtube-channel-label">YouTube Slot ${slotNum}</span>
+              <span class="badge badge-secondary">${Utils.escapeHtml(vidCat)}</span>
+              <span class="youtube-channel-label">${Utils.escapeHtml(tr("yt_channel_label", `YouTube Slot ${slotNum}`, { n: slotNum }))}</span>
             </div>
-            <h3 class="youtube-card-title">${Utils.escapeHtml(item.title)}</h3>
-            <p class="youtube-card-desc">${Utils.escapeHtml(item.description || 'รับชมวิดีโอสาระน่ารู้และคู่มือการทำงาน')}</p>
+            <h3 class="youtube-card-title">${Utils.escapeHtml(vidTitle)}</h3>
+            <p class="youtube-card-desc">${Utils.escapeHtml(vidDesc)}</p>
             <div class="youtube-card-footer">
               <a href="${Utils.escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer" class="youtube-link-btn">
-                <span>เปิดดูบน YouTube</span>
+                <span>${Utils.escapeHtml(tr("yt_watch_btn", "เปิดดูบน YouTube"))}</span>
                 ${Utils.getIcon('externalLink')}
               </a>
             </div>
@@ -522,7 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Admin Quick Video Edit Modal (Strict Admin Permission)
   window.openEditVideosModal = function() {
     if (!Auth.isAdmin()) {
-      Utils.showToast("เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้", "warning");
+      Utils.showToast(tr("yt_admin_only", "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้"), "warning");
       return;
     }
 
@@ -530,29 +550,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const v2 = youtubeVideos[1] || (CONFIG.YOUTUBE_VIDEOS && CONFIG.YOUTUBE_VIDEOS[1]) || {};
     const v3 = youtubeVideos[2] || (CONFIG.YOUTUBE_VIDEOS && CONFIG.YOUTUBE_VIDEOS[2]) || {};
 
-    const t1 = document.getElementById("videoTitle1");
-    const u1 = document.getElementById("videoUrl1");
-    const d1 = document.getElementById("videoDesc1");
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ""; };
+    setEl("videoTitle1", v1.title);
+    setEl("videoTitleMy1", v1.titleMy);
+    setEl("videoUrl1", v1.url);
+    setEl("videoDesc1", v1.description);
+    setEl("videoDescMy1", v1.descriptionMy);
 
-    const t2 = document.getElementById("videoTitle2");
-    const u2 = document.getElementById("videoUrl2");
-    const d2 = document.getElementById("videoDesc2");
+    setEl("videoTitle2", v2.title);
+    setEl("videoTitleMy2", v2.titleMy);
+    setEl("videoUrl2", v2.url);
+    setEl("videoDesc2", v2.description);
+    setEl("videoDescMy2", v2.descriptionMy);
 
-    const t3 = document.getElementById("videoTitle3");
-    const u3 = document.getElementById("videoUrl3");
-    const d3 = document.getElementById("videoDesc3");
-
-    if (t1) t1.value = v1.title || "";
-    if (u1) u1.value = v1.url || "";
-    if (d1) d1.value = v1.description || "";
-
-    if (t2) t2.value = v2.title || "";
-    if (u2) u2.value = v2.url || "";
-    if (d2) d2.value = v2.description || "";
-
-    if (t3) t3.value = v3.title || "";
-    if (u3) u3.value = v3.url || "";
-    if (d3) d3.value = v3.description || "";
+    setEl("videoTitle3", v3.title);
+    setEl("videoTitleMy3", v3.titleMy);
+    setEl("videoUrl3", v3.url);
+    setEl("videoDesc3", v3.description);
+    setEl("videoDescMy3", v3.descriptionMy);
 
     Utils.openModal("editVideosModal");
   };
@@ -561,45 +576,32 @@ document.addEventListener("DOMContentLoaded", () => {
     editVideosForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!Auth.isAdmin()) {
-        Utils.showToast("เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้", "warning");
+        Utils.showToast(tr("yt_admin_only", "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้"), "warning");
         return;
       }
       const saveBtn = document.getElementById("btnSaveVideos");
       if (saveBtn) saveBtn.disabled = true;
 
-      const newVideos = [
-        {
-          id: "yt-1",
-          title: document.getElementById("videoTitle1")?.value.trim() || "วิดีโอช่องที่ 1",
-          url: document.getElementById("videoUrl1")?.value.trim() || "",
-          description: document.getElementById("videoDesc1")?.value.trim() || "",
-          category: (youtubeVideos[0] && youtubeVideos[0].category) || "แนะนำองค์กร",
-          order: 1,
+      const newVideos = [1, 2, 3].map((slot) => {
+        const prev = youtubeVideos[slot - 1] || {};
+        const fallbackCats = ["แนะนำองค์กร", "คู่มือการใช้งาน", "ความปลอดภัย"];
+        return {
+          id: `yt-${slot}`,
+          title: document.getElementById(`videoTitle${slot}`)?.value.trim() || `วิดีโอช่องที่ ${slot}`,
+          titleMy: document.getElementById(`videoTitleMy${slot}`)?.value.trim() || "",
+          url: document.getElementById(`videoUrl${slot}`)?.value.trim() || "",
+          description: document.getElementById(`videoDesc${slot}`)?.value.trim() || "",
+          descriptionMy: document.getElementById(`videoDescMy${slot}`)?.value.trim() || "",
+          category: prev.category || fallbackCats[slot - 1],
+          categoryMy: prev.categoryMy || "",
+          order: slot,
           status: "Active"
-        },
-        {
-          id: "yt-2",
-          title: document.getElementById("videoTitle2")?.value.trim() || "วิดีโอช่องที่ 2",
-          url: document.getElementById("videoUrl2")?.value.trim() || "",
-          description: document.getElementById("videoDesc2")?.value.trim() || "",
-          category: (youtubeVideos[1] && youtubeVideos[1].category) || "คู่มือการใช้งาน",
-          order: 2,
-          status: "Active"
-        },
-        {
-          id: "yt-3",
-          title: document.getElementById("videoTitle3")?.value.trim() || "วิดีโอช่องที่ 3",
-          url: document.getElementById("videoUrl3")?.value.trim() || "",
-          description: document.getElementById("videoDesc3")?.value.trim() || "",
-          category: (youtubeVideos[2] && youtubeVideos[2].category) || "ความปลอดภัย",
-          order: 3,
-          status: "Active"
-        }
-      ];
+        };
+      });
 
       const badIdx = newVideos.findIndex(v => !Utils.extractYouTubeId(v.url));
       if (badIdx !== -1) {
-        Utils.showToast(`ลิงก์ YouTube ช่องที่ ${badIdx + 1} ไม่ถูกต้อง`, "warning");
+        Utils.showToast(tr("yt_bad_url", `ลิงก์ YouTube ช่องที่ ${badIdx + 1} ไม่ถูกต้อง`, { n: badIdx + 1 }), "warning");
         if (saveBtn) saveBtn.disabled = false;
         return;
       }
@@ -611,22 +613,34 @@ document.addEventListener("DOMContentLoaded", () => {
           adminId: user ? user.employeeId : ""
         });
         if (res && res.success) {
-          // อัปเดตหน้าจอและแคชเฉพาะเมื่อเซิร์ฟเวอร์บันทึกสำเร็จเท่านั้น
           youtubeVideos = newVideos;
           localStorage.setItem("emp_portal_youtube_videos", JSON.stringify(newVideos));
           renderYouTubeVideos();
           Utils.showToast(res.message || "บันทึกลิงก์วิดีโอ YouTube ทั้ง 3 ช่องสำเร็จ!", "success");
-          Utils.closeModal("editVideosModal"); // ปิดเฉพาะเมื่อบันทึกสำเร็จ
+          Utils.closeModal("editVideosModal");
         } else {
           Utils.showToast((res && res.message) || "บันทึกล้มเหลว: เฉพาะผู้ดูแลระบบเท่านั้น", "danger");
         }
       } catch (err) {
-        Utils.showToast("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ ยังไม่ได้บันทึกข้อมูล", "danger");
+        Utils.showToast(tr("error_connect", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ ยังไม่ได้บันทึกข้อมูล"), "danger");
       }
 
       if (saveBtn) saveBtn.disabled = false;
     });
   }
+
+  window.addEventListener("langchange", () => {
+    if (newsList.length > 0) {
+      initCarousel(newsList);
+      renderNews();
+      const modal = document.getElementById("newsDetailModal");
+      if (modal && modal.classList.contains("show") && activeDetailNewsId) {
+        const item = newsList.find(n => String(n.id) === String(activeDetailNewsId));
+        if (item) populateNewsDetailModal(item);
+      }
+    }
+    renderYouTubeVideos();
+  });
 
   // Load everything
   loadNews();

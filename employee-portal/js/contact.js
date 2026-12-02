@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   Utils.setupNavbar();
 
+  const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
+
   const contactForm = document.getElementById("contactForm");
   const empIdInput = document.getElementById("empId");
   const nameInput = document.getElementById("empName");
@@ -29,26 +31,26 @@ document.addEventListener("DOMContentLoaded", () => {
       const topic = (topicInput ? topicInput.value : "").trim();
       const detail = (detailInput ? detailInput.value : "").trim();
       if (!employeeId) {
-        Utils.showToast("กรุณากรอกรหัสพนักงาน (Employee ID)", "warning");
+        Utils.showToast(tr("contact_err_emp", "กรุณากรอกรหัสพนักงาน (Employee ID)"), "warning");
         if (empIdInput) empIdInput.focus();
         return;
       }
 
       if (!topic) {
-        Utils.showToast("กรุณาเลือกหรือระบุหัวข้อที่ต้องการติดต่อ", "warning");
+        Utils.showToast(tr("contact_err_topic", "กรุณาเลือกหรือระบุหัวข้อที่ต้องการติดต่อ"), "warning");
         if (topicInput) topicInput.focus();
         return;
       }
 
       if (!detail) {
-        Utils.showToast("กรุณากรอกรายละเอียดปัญหาหรือข้อสอบถาม", "warning");
+        Utils.showToast(tr("contact_err_detail", "กรุณากรอกรายละเอียดปัญหาหรือข้อสอบถาม"), "warning");
         if (detailInput) detailInput.focus();
         return;
       }
 
       const originalBtnText = btnSubmit.innerHTML;
       btnSubmit.disabled = true;
-      btnSubmit.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> กำลังส่งข้อมูล...`;
+      btnSubmit.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("contact_sending", "กำลังส่งข้อมูล..."))}`;
 
       try {
         const payload = {
@@ -61,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const response = await API.post("submitContact", payload);
 
         if (response && response.success) {
-          Utils.showToast(response.message || "ส่งเรื่องติดต่อ/แจ้งปัญหาสำเร็จเรียบร้อยแล้ว", "success");
+          Utils.showToast(tr("contact_success", response.message || "ส่งเรื่องติดต่อ/แจ้งปัญหาสำเร็จเรียบร้อยแล้ว"), "success");
           
           // Reset form (keep employeeId/name if logged in)
           if (topicInput) topicInput.value = "";
@@ -71,13 +73,14 @@ document.addEventListener("DOMContentLoaded", () => {
             if (nameInput) nameInput.value = "";
           }
         } else {
-          Utils.showToast(response.message || "เกิดข้อผิดพลาดในการส่งข้อมูล", "danger");
+          Utils.showToast((response && response.message) || tr("error_load", "เกิดข้อผิดพลาดในการส่งข้อมูล"), "danger");
         }
       } catch (err) {
-        Utils.showToast("เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย", "danger");
+        Utils.showToast(tr("error_network", "เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย"), "danger");
       } finally {
         btnSubmit.disabled = false;
         btnSubmit.innerHTML = originalBtnText;
+        if (typeof I18n !== "undefined") I18n.apply(btnSubmit);
       }
     });
   }

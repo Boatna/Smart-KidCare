@@ -4,13 +4,15 @@
   const getAuth = () => (typeof Auth !== "undefined" ? Auth : null);
   const getPWA = () => (typeof PWA !== "undefined" ? PWA : null);
 
+  const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
+
   /* ---------- ตั้งค่าเมนู ---------- */
   const NAV_ITEMS = [
-    { href: "index.html",   label: "ข่าวสารและประกาศ",        short: "หน้าหลัก",  icon: "home" },
-    { href: "apps.html",    label: "ระบบและแอปพลิเคชัน",      short: "ระบบงาน",  icon: "grid" },
-    { href: "contact.html", label: "ติดต่อสอบถาม/แจ้งปัญหา", short: "แจ้งปัญหา", icon: "chat" }
+    { href: "index.html",   labelKey: "nav_news",    shortKey: "nav_news_short",    label: "ข่าวสารและประกาศ",        short: "หน้าหลัก",  icon: "home" },
+    { href: "apps.html",    labelKey: "nav_apps",    shortKey: "nav_apps_short",    label: "ระบบและแอปพลิเคชัน",      short: "ระบบงาน",  icon: "grid" },
+    { href: "contact.html", labelKey: "nav_contact", shortKey: "nav_contact_short", label: "ติดต่อสอบถาม/แจ้งปัญหา", short: "แจ้งปัญหา", icon: "chat" }
   ];
-  const ADMIN_ITEM = { href: "admin.html", label: "แผงควบคุมแอดมิน", short: "แอดมิน", icon: "settings" };
+  const ADMIN_ITEM = { href: "admin.html", labelKey: "nav_admin", shortKey: "nav_admin_short", label: "แผงควบคุมแอดมิน", short: "แอดมิน", icon: "settings" };
 
   const EXTRA_ITEMS = [];
 
@@ -55,34 +57,37 @@
 
     const container = navbar.querySelector(".nav-container");
     const brand = navbar.querySelector(".brand");
+    let headerTitleEl = null;
     if (container && brand) {
-      const title = document.createElement("div");
-      title.className = "header-title";
-      title.textContent = current ? current.label : "Employee Portal";
-      brand.after(title);
+      headerTitleEl = document.createElement("div");
+      headerTitleEl.className = "header-title";
+      headerTitleEl.textContent = current ? tr(current.labelKey, current.label) : "Employee Portal";
+      brand.after(headerTitleEl);
     }
 
-    const linkHtml = (it) =>
-      '<li><a class="sb-link' + (isActive(it) ? " active" : "") + '" href="' + esc(it.href) + '" title="' + esc(it.label) + '"' +
+    const linkHtml = (it) => {
+      const lbl = tr(it.labelKey, it.label);
+      return '<li><a class="sb-link' + (isActive(it) ? " active" : "") + '" href="' + esc(it.href) + '" data-i18n-title="' + esc(it.labelKey) + '" title="' + esc(lbl) + '"' +
       (isActive(it) ? ' aria-current="page"' : "") + (it.external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" +
-      icon(it.icon) + '<span class="sb-label">' + esc(it.label) + "</span></a></li>";
+      icon(it.icon) + '<span class="sb-label" data-i18n="' + esc(it.labelKey) + '">' + esc(lbl) + "</span></a></li>";
+    };
 
     const showInstall = !(P && P.isStandalone && P.isStandalone());
     const userHtml = user
       ? '<div class="sb-user"><div class="avatar">' + esc((user.name || "U").charAt(0).toUpperCase()) + "</div>" +
         '<div class="sb-user-info"><span class="sb-user-name">' + esc(user.name) + "</span>" +
-        '<span class="sb-user-role">' + esc(user.position || user.role || "Employee") + (user.department ? " · " + esc(user.department) : "") + "</span></div></div>" +
-        '<button type="button" class="sb-link" data-act="logout" title="ออกจากระบบ">' + icon("logout") + '<span class="sb-label">ออกจากระบบ</span></button>'
-      : '<a class="sb-link" href="login.html" title="เข้าสู่ระบบ">' + icon("logout") + '<span class="sb-label">เข้าสู่ระบบ</span></a>';
+        '<span class="sb-user-role">' + esc(user.position || user.role || tr("role_employee", "Employee")) + (user.department ? " · " + esc(user.department) : "") + "</span></div></div>" +
+        '<button type="button" class="sb-link" data-act="logout" data-i18n-title="nav_logout" title="' + esc(tr("nav_logout", "ออกจากระบบ")) + '">' + icon("logout") + '<span class="sb-label" data-i18n="nav_logout">' + esc(tr("nav_logout", "ออกจากระบบ")) + "</span></button>"
+      : '<a class="sb-link" href="login.html" data-i18n-title="nav_login" title="' + esc(tr("nav_login", "เข้าสู่ระบบ")) + '">' + icon("logout") + '<span class="sb-label" data-i18n="nav_login">' + esc(tr("nav_login", "เข้าสู่ระบบ")) + "</span></a>";
 
     const aside = document.createElement("aside");
     aside.className = "app-sidebar";
     aside.id = "appSidebar";
-    aside.setAttribute("aria-label", "เมนูหลัก");
+    aside.setAttribute("aria-label", tr("nav_aria_main", "เมนูหลัก"));
     aside.innerHTML =
       '<a class="sb-brand" href="index.html"><img src="assets/icons/app-icon.png" alt=""><span class="sb-brand-text">Employee Portal</span></a>' +
       '<ul class="sb-nav">' + items.map(linkHtml).join("") + EXTRA_ITEMS.map(linkHtml).join("") +
-      (showInstall ? '<li><button type="button" class="sb-link" data-act="install" title="ติดตั้งแอปบนเครื่อง">' + icon("install") + '<span class="sb-label">ติดตั้งแอปบนเครื่อง</span></button></li>' : "") +
+      (showInstall ? '<li><button type="button" class="sb-link" data-act="install" data-i18n-title="nav_install_pwa_full" title="' + esc(tr("nav_install_pwa_full", "ติดตั้งแอปบนเครื่อง")) + '">' + icon("install") + '<span class="sb-label" data-i18n="nav_install_pwa_full">' + esc(tr("nav_install_pwa_full", "ติดตั้งแอปบนเครื่อง")) + "</span></button></li>" : "") +
       "</ul>" +
       '<div class="sb-foot">' + userHtml + "</div>";
 
@@ -92,14 +97,26 @@
     /* ----- Bottom Navigation (มือถือ) ----- */
     const bottom = document.createElement("nav");
     bottom.className = "bottom-nav";
-    bottom.setAttribute("aria-label", "เมนูด่วน");
+    bottom.setAttribute("aria-label", tr("nav_aria_quick", "เมนูด่วน"));
     bottom.innerHTML =
       items.map((it) =>
         '<a class="bn-item' + (isActive(it) ? " active" : "") + '" href="' + esc(it.href) + '"' + (isActive(it) ? ' aria-current="page"' : "") + ">" +
-        icon(it.icon) + "<span>" + esc(it.short) + "</span></a>").join("") +
-      '<button type="button" class="bn-item" data-act="menu" aria-controls="appSidebar" aria-expanded="false">' + icon("menu") + "<span>เมนู</span></button>";
+        icon(it.icon) + '<span data-i18n="' + esc(it.shortKey) + '">' + esc(tr(it.shortKey, it.short)) + "</span></a>").join("") +
+      '<button type="button" class="bn-item" data-act="menu" aria-controls="appSidebar" aria-expanded="false">' + icon("menu") + '<span data-i18n="nav_menu">' + esc(tr("nav_menu", "เมนู")) + "</span></button>";
 
     document.body.append(aside, scrim, bottom);
+
+    window.addEventListener("langchange", () => {
+      if (headerTitleEl) {
+        headerTitleEl.textContent = current ? tr(current.labelKey, current.label) : "Employee Portal";
+      }
+      aside.setAttribute("aria-label", tr("nav_aria_main", "เมนูหลัก"));
+      bottom.setAttribute("aria-label", tr("nav_aria_quick", "เมนูด่วน"));
+      if (typeof I18n !== "undefined") {
+        I18n.apply(aside);
+        I18n.apply(bottom);
+      }
+    });
 
     /* ----- เปิด/ปิดเมนู ----- */
     const toggleBtn = document.getElementById("mobileToggle");
@@ -154,8 +171,8 @@
     document.querySelectorAll("table.data-table").forEach((table) => {
       const body = table.tBodies[0];
       if (!body) return;
-      const heads = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
       const apply = () => {
+        const heads = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
         body.querySelectorAll(":scope > tr").forEach((tr) => {
           if (tr.children.length !== heads.length) return;      // แถว empty-state (colspan) ไม่ใส่ label
           Array.from(tr.children).forEach((td, i) => td.setAttribute("data-label", heads[i]));
@@ -163,6 +180,7 @@
       };
       apply();
       new MutationObserver(apply).observe(body, { childList: true });   // แถวที่ถูกเรนเดอร์ใหม่ภายหลัง
+      window.addEventListener("langchange", () => setTimeout(apply, 0));
     });
   }
 
