@@ -205,7 +205,6 @@ body.has-shell {
 
 .has-shell .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (min-width: 768px) {
-  /* ป้องกัน rules max-width: 768px จาก styles.css ทับแท็บเล็ตพอดี 768px */
   .has-shell .table-header-actions {
     flex-direction: row;
     align-items: center;
@@ -603,4 +602,47 @@ body.has-shell {
 @media (max-width: 360px) {
   .has-shell .filter-categories .filter-btn { padding: .3rem .65rem; font-size: .78rem; }
   .has-shell .main-content { padding-left: .75rem; padding-right: .75rem; }
+}
+
+/* ---------- News Grid Pagination (Homepage) ---------- */
+.news-pagination {
+  margin-top: 1.25rem;
+  padding: .85rem 1.15rem;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+.news-pagination-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.news-pagination-sep { color: var(--text-muted); }
+.news-pagination-ellipsis { padding: 0 .35rem; color: var(--text-muted); user-select: none; }
+.news-pagination .pagination-controls { flex-wrap: wrap; }
+html:not([data-theme]) .news-pagination .pagination-btn.active {
+  background: var(--navy, var(--primary));
+  border-color: var(--navy, var(--primary));
+}
+@media (max-width: 767px) {
+  .news-pagination {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: .85rem;
+    gap: .65rem;
+  }
+  .news-pagination-info { justify-content: center; font-size: .84rem; }
+  .news-pagination .pagination-controls { justify-content: center; }
+  .news-pagination .pagination-btn { min-width: var(--tap); min-height: var(--tap); }
 }

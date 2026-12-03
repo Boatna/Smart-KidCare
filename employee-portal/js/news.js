@@ -6,12 +6,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const pick = (obj, thKey, myKey) => (typeof I18n !== "undefined" ? I18n.pick(obj, thKey, myKey) : (obj && obj[thKey]) || "");
   const catLabel = (c) => (typeof I18n !== "undefined" ? I18n.tCategory(c) : (c || "General"));
 
+  const NEWS_PER_PAGE = 6;
   let newsList = [];
   let currentCategory = "ALL";
   let searchQuery = "";
+  let currentPage = 1;
   let activeDetailNewsId = null;
 
   const newsGrid = document.getElementById("newsGrid");
+  const newsPagination = document.getElementById("newsPagination");
   const searchInput = document.getElementById("searchNews");
   const categoryFilters = document.querySelectorAll(".filter-btn");
 
@@ -284,7 +287,76 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderNews() {
+  function scrollToNewsTop() {
+    const target = document.querySelector(".portal-main .filter-bar") || newsGrid;
+    if (!target) return;
+    const header = document.querySelector(".navbar");
+    const offset = (header ? header.offsetHeight : 64) + 16;
+    const top = target.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }
+
+  function renderNewsPagination(totalPages, startNum, endNum, totalItems) {
+    if (!newsPagination) return;
+    if (totalPages <= 1 || totalItems === 0) {
+      newsPagination.style.display = "none";
+      newsPagination.innerHTML = "";
+      return;
+    }
+
+    newsPagination.style.display = "flex";
+    const summaryText = tr("news_pagination_summary", `แสดง ${startNum}–${endNum} จาก ${totalItems} ข่าวสาร`, {
+      start: startNum,
+      end: endNum,
+      total: totalItems
+    });
+    const pageInfoText = tr("admin_page_info", `หน้า ${currentPage} จาก ${totalPages}`, {
+      current: currentPage,
+      total: totalPages
+    });
+
+    let buttonsHtml = `
+      <button type="button" class="pagination-btn" data-news-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>
+        ${Utils.escapeHtml(tr("admin_page_prev", "« ก่อนหน้า"))}
+      </button>
+    `;
+
+    for (let p = 1; p <= totalPages; p++) {
+      if (totalPages > 6 && Math.abs(p - currentPage) > 1 && p !== 1 && p !== totalPages) {
+        if (p === 2 || p === totalPages - 1) {
+          buttonsHtml += `<span class="news-pagination-ellipsis" aria-hidden="true">…</span>`;
+        }
+        continue;
+      }
+      buttonsHtml += `<button type="button" class="pagination-btn ${p === currentPage ? "active" : ""}" data-news-page="${p}" ${p === currentPage ? 'aria-current="page"' : ""}>${p}</button>`;
+    }
+
+    buttonsHtml += `
+      <button type="button" class="pagination-btn" data-news-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>
+        ${Utils.escapeHtml(tr("admin_page_next", "ถัดไป »"))}
+      </button>
+    `;
+
+    newsPagination.innerHTML = `
+      <div class="news-pagination-info">
+        <span>${Utils.escapeHtml(summaryText)}</span>
+        <span class="news-pagination-sep" aria-hidden="true">·</span>
+        <span>${Utils.escapeHtml(pageInfoText)}</span>
+      </div>
+      <div class="pagination-controls">${buttonsHtml}</div>
+    `;
+
+    newsPagination.querySelectorAll(".pagination-btn[data-news-page]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextPage = Number(btn.getAttribute("data-news-page"));
+        if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+        currentPage = nextPage;
+        renderNews(true);
+      });
+    });
+  }
+
+  function renderNews(shouldScroll = false) {
     let filtered = newsList.filter(item => {
       const matchesCat = currentCategory === "ALL" || (item.category && item.category.trim().toUpperCase() === currentCategory.trim().toUpperCase());
       const q = searchQuery.toLowerCase().trim();
@@ -305,10 +377,18 @@ document.addEventListener("DOMContentLoaded", () => {
           <p class="empty-state-text">${Utils.escapeHtml(tr("news_empty_desc", "ลองเปลี่ยนคำค้นหาหรือตัวกรองหมวดหมู่อีกครั้ง"))}</p>
         </div>
       `;
+      renderNewsPagination(1, 0, 0, 0);
       return;
     }
 
-    newsGrid.innerHTML = filtered.map((item, index) => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / NEWS_PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * NEWS_PER_PAGE;
+    const pageItems = filtered.slice(startIdx, startIdx + NEWS_PER_PAGE);
+
+    newsGrid.innerHTML = pageItems.map((item, index) => {
       const rawImgUrl = item.imageUrl || "";
       const imgUrl = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
       const catClass = getCategoryBadgeClass(item.category);
@@ -339,6 +419,11 @@ document.addEventListener("DOMContentLoaded", () => {
         </article>
       `;
     }).join("");
+
+    renderNewsPagination(totalPages, startIdx + 1, startIdx + pageItems.length, filtered.length);
+    if (shouldScroll) {
+      scrollToNewsTop();
+    }
   }
 
   function getCategoryBadgeClass(cat) {
@@ -369,7 +454,8 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(searchTimeout);
       searchTimeout = setTimeout(() => {
         searchQuery = e.target.value;
-        renderNews();
+        currentPage = 1;
+        renderNews(false);
       }, 150);
     });
   }
@@ -380,7 +466,8 @@ document.addEventListener("DOMContentLoaded", () => {
       categoryFilters.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       currentCategory = btn.getAttribute("data-category") || "ALL";
-      renderNews();
+      currentPage = 1;
+      renderNews(false);
     });
   });
 

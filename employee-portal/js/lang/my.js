@@ -1,5 +1,4 @@
 window.LANG_MY = {
-  // Common & Brand
   portal_name: "Employee Portal",
   admin_badge: "ADMIN",
   lang_th: "ไทย",
@@ -7,7 +6,6 @@ window.LANG_MY = {
   lang_switch_title: "ဘာသာစကားပြောင်းရန် / เปลี่ยนภาษา",
   footer_copyright: "© 2027 Employee Portal — Internal Enterprise Solutions. All rights reserved.",
 
-  // Navigation & Shell
   nav_news: "သတင်းနှင့် ကြေညာချက်များ",
   nav_news_short: "ပင်မ",
   nav_apps: "စနစ်နှင့် အက်ပ်များ",
@@ -15,7 +13,7 @@ window.LANG_MY = {
   nav_contact: "ဆက်သွယ်ရန် / ပြဿနာတိုင်ကြားရန်",
   nav_contact_short: "ဆက်သွယ်ရန်",
   nav_regulations: "အလုပ်စည်းမျဉ်းစည်းကမ်းများ",
-  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1", // เปลี่ยนเป็นลิงก์ฉบับภาษาพม่าได้ที่นี่
+  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1",
   nav_admin: "စီမံခန့်ခွဲသူ စာမျက်နှာ",
   nav_admin_short: "Admin",
   nav_admin_pill: "⚙️ Admin Panel",
@@ -31,7 +29,6 @@ window.LANG_MY = {
   nav_aria_quick: "အမြန်မီနူး",
   role_employee: "ဝန်ထမ်း",
 
-  // Auth & Messages
   auth_no_permission: "ဤစာမျက်နှာသို့ ဝင်ရောက်ခွင့်မရှိပါ (Admin သီးသန့်)",
   btn_retry: "ထပ်မံကြိုးစားရန်",
   btn_close: "ပိတ်ရန်",
@@ -43,12 +40,10 @@ window.LANG_MY = {
   error_connect: "ဆာဗာနှင့် ချိတ်ဆက်ရာတွင် အမှားဖြစ်ပေါ်နေပါသည်",
   error_network: "အင်တာနက်ချိတ်ဆက်မှု အမှားဖြစ်ပေါ်နေပါသည်",
 
-  // Date & Time
   months_short: ["ဇန်", "ဖေ", "မတ်", "ဧပြီ", "မေ", "ဇွန်", "ဇူ", "ဩ", "စက်", "အောက်", "နို", "ဒီ"],
   time_suffix: "နာရီ",
   date_era_offset: 0,
 
-  // Categories
   cat_all: "အားလုံး",
   cat_announcement: "အရေးကြီးကြေညာချက်",
   cat_activity: "ကုမ္ပဏီလှုပ်ရှားမှု",
@@ -60,7 +55,6 @@ window.LANG_MY = {
   cat_quality: "Quality",
   cat_external_link: "ပြင်ပလင့်ခ်",
 
-  // Login Page
   login_page_title: "အကောင့်ဝင်ရန် | Employee Portal",
   login_subtitle: "ကုမ္ပဏီအတွင်း ဝန်ထမ်းဝန်ဆောင်မှု ပေါ်တယ်",
   login_emp_id_label: "ဝန်ထမ်းအမှတ် (Employee ID)",
@@ -75,7 +69,6 @@ window.LANG_MY = {
   login_err_invalid: "ဝန်ထမ်းအမှတ် သို့မဟုတ် PIN ကုဒ် မှားယွင်းနေပါသည်",
   login_err_connect: "ဆာဗာနှင့် ချိတ်ဆက်၍မရပါ။ ထပ်မံကြိုးစားပါ",
 
-  // Index / News Page
   news_page_title: "သတင်းနှင့် လှုပ်ရှားမှုများ | Employee Portal",
   news_heading: "ကုမ္ပဏီသတင်းနှင့် လှုပ်ရှားမှုများ",
   news_subtitle: "ဝန်ထမ်းများအတွက် သတင်းအချက်အလက်များ၊ လှုပ်ရှားမှုများနှင့် အရေးကြီးကြေညာချက်များကို ကြည့်ရှုပါ",
@@ -94,15 +87,15 @@ window.LANG_MY = {
   news_modal_category: "အမျိုးအစား",
   news_modal_date: "ရက်စွဲ",
   news_modal_link: "သက်ဆိုင်ရာလင့်ခ် ဖွင့်ရန် ↗",
+  news_pagination_summary: "သတင်း {total} ခုအနက် {start}–{end} ပြသနေသည်",
+  news_pagination_aria: "သတင်းစာမျက်နှာခွဲခြင်း",
 
-  // Quick Apps Panel
   quick_apps_title: "အမြန်သုံးစနစ်များ",
   quick_apps_all: "အားလုံးကြည့်ရန်",
   quick_apps_login_prompt: "သင့်စနစ်များသို့ အမြန်ဝင်ရောက်ရန် အကောင့်ဝင်ပါ",
   quick_apps_empty: "သင့်ဌာနအတွက် ဖွင့်ထားသော စနစ်မရှိသေးပါ",
   quick_apps_load_error: "စနစ်စာရင်း ဖတ်ယူ၍မရပါ",
 
-  // YouTube Section
   yt_tag: "ဗီဒီယိုနှင့် မီဒီယာ",
   yt_heading: "အသိပညာပေးနှင့် လမ်းညွှန်ဗီဒီယိုများ (YouTube)",
   yt_subheading: "ကုမ္ပဏီမိတ်ဆက်၊ သင်ခန်းစာနှင့် လုပ်ငန်းလမ်းညွှန် ဗီဒီယို ၃ ခုကို ကြည့်ရှုနိုင်ပါသည်",
@@ -120,7 +113,6 @@ window.LANG_MY = {
   yt_admin_only: "Admin များသာ ဗီဒီယိုများကို ပြင်ဆင်နိုင်ပါသည်",
   yt_bad_url: "YouTube လင့်ခ် အမှတ် {n} မမှန်ကန်ပါ",
 
-  // Apps Page
   apps_page_title: "စနစ်နှင့် အက်ပ်များ | Employee Portal",
   apps_heading: "ကုမ္ပဏီ စနစ်နှင့် အက်ပ်ပလီကေးရှင်းများ",
   apps_subtitle: "အတွင်းပိုင်းစနစ်များ၊ အက်ပ်များနှင့် ဒစ်ဂျစ်တယ်ဝန်ဆောင်မှုများကို တစ်နေရာတည်းတွင် အသုံးပြုပါ",
@@ -132,7 +124,6 @@ window.LANG_MY = {
   apps_type_internal: "🏢 အတွင်းပိုင်းစနစ်",
   apps_open_btn: "ဖွင့်သုံးရန်",
 
-  // Contact Page
   contact_page_title: "ဆက်သွယ်ရန် / ပြဿနာတိုင်ကြားရန် | Employee Portal",
   contact_heading: "ပြဿနာတိုင်ကြားရန်နှင့် ဆက်သွယ်မေးမြန်းရန်",
   contact_subtitle: "စနစ်အသုံးပြုမှုပြဿနာများ၊ ဝင်ရောက်ခွင့်တောင်းဆိုခြင်း သို့မဟုတ် မေးမြန်းလိုသည်များကို ပေးပို့ပါ",
@@ -157,7 +148,6 @@ window.LANG_MY = {
   contact_err_topic: "ဆက်သွယ်လိုသော အကြောင်းအရာကို ရွေးချယ်ပါ",
   contact_err_detail: "ပြဿနာ သို့မဟုတ် မေးမြန်းလိုသည့် အသေးစိတ်ကို ရိုက်ထည့်ပါ",
 
-  // PWA & Notifications
   pwa_installed_toast: "🎉 ထည့်သွင်းပြီးပါပြီ။ ပင်မစခရင်မှ ဖွင့်သုံးနိုင်ပါပြီ",
   pwa_already_installed: "ဤအက်ပ်ကို စက်ထဲတွင် ထည့်သွင်းထားပြီးဖြစ်ပါသည်",
   pwa_notif_enabled: "🔔 သတင်းအသစ် အကြောင်းကြားချက် ဖွင့်ပြီးပါပြီ",
@@ -170,7 +160,6 @@ window.LANG_MY = {
   pwa_notif_btn_denied: "အကြောင်းကြားချက် ပိတ်ထားသည်",
   pwa_notif_btn_default: "သတင်းအသစ် အကြောင်းကြားချက် ဖွင့်ရန် နှိပ်ပါ",
 
-  // Admin Page
   admin_page_title: "Admin စီမံခန့်ခွဲမှုစနစ် | Employee Portal",
   admin_heading: "Admin Management Center",
   admin_subtitle: "သတင်းများ၊ အက်ပ်များ၊ အသုံးပြုသူများနှင့် စနစ်လုံခြုံရေးမှတ်တမ်းများကို စီမံခန့်ခွဲပါ",
@@ -193,7 +182,6 @@ window.LANG_MY = {
   admin_btn_migrate: "🔄 ကော်လံတည်ဆောက်ပုံ အဆင့်မြှင့်ရန် (Migrate Schema)",
   admin_btn_seed: "🌱 ကနဦးဒေတာ ထည့်သွင်းရန် (Seed Database)",
 
-  // Admin News
   admin_news_search_ph: "ခေါင်းစဉ် သို့မဟုတ် အမျိုးအစားဖြင့် ရှာရန်...",
   admin_news_add_btn: "သတင်းအသစ် ထည့်ရန်",
   admin_news_col_id: "ID",
@@ -221,7 +209,6 @@ window.LANG_MY = {
   admin_bilingual_badge_my: "🇲🇲 မြန်မာဘာသာ (Myanmar)",
   admin_bilingual_hint: "ဝန်ထမ်းများ ဘာသာစကား ၂ မျိုးဖြင့် ပြောင်းလဲကြည့်ရှုနိုင်ရန် ထိုင်းနှင့် မြန်မာ ၂ ဘာသာလုံး ဖြည့်သွင်းပါ",
 
-  // Admin Videos
   admin_videos_title: "YouTube ဗီဒီယိုလင့်ခ် ၃ ခု စီမံရန်",
   admin_videos_subtitle: "ပင်မစာမျက်နှာတွင် ပြသမည့် YouTube ဗီဒီယို ၃ ခု (ထိုင်း/မြန်မာ ၂ ဘာသာ) ကို သတ်မှတ်ပါ",
   admin_videos_save: "💾 ပြောင်းလဲမှုများ သိမ်းဆည်းရန်",
@@ -232,7 +219,6 @@ window.LANG_MY = {
   admin_videos_desc_th: "ဖော်ပြချက် (ထိုင်း)",
   admin_videos_desc_my: "ဖော်ပြချက် (မြန်မာ)",
 
-  // Admin Apps & Department Access
   admin_apps_search_ph: "အက်ပ်အမည်၊ အမျိုးအစား သို့မဟုတ် ဌာနဖြင့် ရှာရန်...",
   admin_apps_add_btn: "အက်ပ်အသစ် ထည့်ရန်",
   admin_apps_matrix_btn: "🛡️ ဌာနအလိုက် ဝင်ခွင့်သတ်မှတ်ရန်",
@@ -270,7 +256,6 @@ window.LANG_MY = {
   admin_matrix_all_col: "ဌာနအားလုံး",
   admin_matrix_search_ph: "ဇယားထဲတွင် အက်ပ်ရှာဖွေရန်...",
 
-  // Admin Users
   admin_users_search_ph: "ဝန်ထမ်းအမှတ်၊ အမည် သို့မဟုတ် ဌာနဖြင့် ရှာရန်...",
   admin_users_add_btn: "ဝန်ထမ်းအသစ် ထည့်ရန်",
   admin_users_col_empid: "Employee ID",
@@ -298,7 +283,6 @@ window.LANG_MY = {
   admin_pin_new_label: "PIN ကုဒ်အသစ် (ဂဏန်း ၄ လုံး)",
   admin_pin_save_btn: "PIN အသစ် သိမ်းဆည်းရန်",
 
-  // Admin Empty States & Confirms
   admin_news_change_img: "✕ ပုံပြောင်းရန်",
   admin_news_img_ready: "Google Drive သို့ သိမ်းဆည်းရန် အသင့်ဖြစ်ပါပြီ",
   admin_news_img_in_use: "လက်ရှိအသုံးပြုနေသောပုံ",
@@ -317,7 +301,6 @@ window.LANG_MY = {
   admin_confirm_seed_db: "ကနဦးဒေတာဘေ့စ် (Seed Data) ဖန်တီးရန် သေချာပါသလား? (ရှိပြီးသား Sheet များကို မဖျက်ပါ)",
   admin_dept_duplicate: "ဤဌာနသည် စာရင်းထဲတွင် ရှိပြီးဖြစ်ပါသည်",
 
-  // Admin Contacts & Logs
   admin_contacts_title: "ပြဿနာတိုင်ကြားမှုနှင့် မေးမြန်းမှုစာရင်း",
   admin_contacts_refresh: "🔄 စာရင်းပြန်လည်ဖတ်ရန်",
   admin_contacts_col_id: "Ticket ID",

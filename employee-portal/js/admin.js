@@ -1622,10 +1622,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const badIdx = newVideos.findIndex(v => !Utils.extractYouTubeId(v.url));
     if (badIdx !== -1) {
-      Utils.showToast(`ลิงก์ YouTube ช่องที่ ${badIdx + 1} ไม่ถูกต้อง`, "warning");
+      Utils.showToast(tr("yt_bad_url", `ลิงก์ YouTube ช่องที่ ${badIdx + 1} ไม่ถูกต้อง`, { n: badIdx + 1 }), "warning");
       return;
     }
 
+    const saveBtn = document.querySelector("#tab-videos .admin-videos-save-btn");
+    if (saveBtn) saveBtn.disabled = true;
     try {
       const user = Auth.getUser();
       const currentAdminId = user ? user.employeeId : adminId;
@@ -1643,6 +1645,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (e) {
       Utils.showToast("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ ยังไม่ได้บันทึกข้อมูล", "danger");
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
     }
   };
 

@@ -3725,15 +3725,6 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   font-weight: 700;
 }
 
-/* ==========================================================================
-   Employee Portal — Modern Corporate theme
-   วางต่อจาก styles.css (ไม่แตะโครงสร้าง HTML / class เดิม)
-   <link rel="stylesheet" href="css/styles.css">
-   <link rel="stylesheet" href="css/corporate.css">
-   ธีมเทศกาล ([data-theme]) ยังทำงานได้ตามปกติ
-   ========================================================================== */
-
-/* ---------- 1. Design tokens ---------- */
 :root:not([data-theme]) {
   --navy: #0b2a5b;
   --navy-hover: #081f44;

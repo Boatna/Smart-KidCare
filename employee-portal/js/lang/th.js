@@ -1,5 +1,4 @@
 window.LANG_TH = {
-  // Common & Brand
   portal_name: "Employee Portal",
   admin_badge: "ADMIN",
   lang_th: "ไทย",
@@ -7,7 +6,6 @@ window.LANG_TH = {
   lang_switch_title: "เปลี่ยนภาษา / ဘာသာစကားပြောင်းရန်",
   footer_copyright: "© 2027 Employee Portal — Internal Enterprise Solutions. All rights reserved.",
 
-  // Navigation & Shell
   nav_news: "ข่าวสารและประกาศ",
   nav_news_short: "หน้าหลัก",
   nav_apps: "ระบบและแอปพลิเคชัน",
@@ -31,7 +29,6 @@ window.LANG_TH = {
   nav_aria_quick: "เมนูด่วน",
   role_employee: "พนักงาน",
 
-  // Auth & Messages
   auth_no_permission: "คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะผู้ดูแลระบบ)",
   btn_retry: "ลองใหม่อีกครั้ง",
   btn_close: "ปิดหน้าต่าง",
@@ -43,12 +40,10 @@ window.LANG_TH = {
   error_connect: "เกิดข้อผิดพลาดในการเชื่อมต่อ",
   error_network: "เกิดข้อผิดพลาดในการเชื่อมต่อเครือข่าย",
 
-  // Date & Time
   months_short: ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."],
   time_suffix: "น.",
   date_era_offset: 543,
 
-  // Categories
   cat_all: "ทั้งหมด",
   cat_announcement: "ประกาศสำคัญ",
   cat_activity: "กิจกรรมองค์กร",
@@ -60,7 +55,6 @@ window.LANG_TH = {
   cat_quality: "Quality",
   cat_external_link: "External Link",
 
-  // Login Page
   login_page_title: "เข้าสู่ระบบ | Employee Portal",
   login_subtitle: "ระบบพอร์ทัลบริการพนักงานภายในองค์กร",
   login_emp_id_label: "รหัสพนักงาน (Employee ID)",
@@ -75,7 +69,6 @@ window.LANG_TH = {
   login_err_invalid: "รหัสพนักงานหรือ PIN ไม่ถูกต้อง",
   login_err_connect: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง",
 
-  // Index / News Page
   news_page_title: "ข่าวสารและกิจกรรม | Employee Portal",
   news_heading: "ข่าวสารและกิจกรรมองค์กร",
   news_subtitle: "ติดตามข่าวประชาสัมพันธ์ กิจกรรมภายใน และประกาศสำคัญสำหรับพนักงาน",
@@ -94,15 +87,15 @@ window.LANG_TH = {
   news_modal_category: "หมวดหมู่",
   news_modal_date: "วันที่",
   news_modal_link: "เปิดลิงก์ที่เกี่ยวข้อง ↗",
+  news_pagination_summary: "แสดง {start}–{end} จาก {total} ข่าวสาร",
+  news_pagination_aria: "ตัวแบ่งหน้าข่าวสาร",
 
-  // Quick Apps Panel
   quick_apps_title: "ทางลัดเข้าสู่ระบบงาน",
   quick_apps_all: "ดูทั้งหมด",
   quick_apps_login_prompt: "เข้าสู่ระบบเพื่อใช้ทางลัดไปยังระบบงานของคุณ",
   quick_apps_empty: "ยังไม่มีระบบงานที่เปิดใช้งานสำหรับแผนกของคุณ",
   quick_apps_load_error: "ไม่สามารถโหลดระบบงานได้",
 
-  // YouTube Section
   yt_tag: "วิดีโอ & สื่อประชาสัมพันธ์",
   yt_heading: "คลิปวิดีโอประชาสัมพันธ์และคู่มือ (YouTube)",
   yt_subheading: "รับชมคลิปวิดีโอแนะนำองค์กร สื่อการเรียนรู้ และคู่มือการทำงานผ่าน 3 ช่องรายการ",
@@ -120,7 +113,6 @@ window.LANG_TH = {
   yt_admin_only: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้",
   yt_bad_url: "ลิงก์ YouTube ช่องที่ {n} ไม่ถูกต้อง",
 
-  // Apps Page
   apps_page_title: "ระบบและแอปพลิเคชัน | Employee Portal",
   apps_heading: "ศูนย์รวมระบบและแอปพลิเคชันองค์กร",
   apps_subtitle: "เข้าถึงระบบสารสนเทศ แอปพลิเคชันภายใน และบริการดิจิทัลต่างๆ ได้ในจุดเดียว",
@@ -132,7 +124,6 @@ window.LANG_TH = {
   apps_type_internal: "🏢 ระบบภายใน",
   apps_open_btn: "เปิดใช้งาน",
 
-  // Contact Page
   contact_page_title: "แจ้งปัญหาและติดต่อสอบถาม | Employee Portal",
   contact_heading: "แจ้งปัญหาและติดต่อสอบถาม",
   contact_subtitle: "ส่งข้อความแจ้งปัญหาการใช้งานระบบ ขอสิทธิ์การเข้าถึง หรือสอบถามข้อมูลเพิ่มเติม",
@@ -157,7 +148,6 @@ window.LANG_TH = {
   contact_err_topic: "กรุณาเลือกหรือระบุหัวข้อที่ต้องการติดต่อ",
   contact_err_detail: "กรุณากรอกรายละเอียดปัญหาหรือข้อสอบถาม",
 
-  // PWA & Notifications
   pwa_installed_toast: "🎉 ติดตั้งเรียบร้อย เปิดจากหน้าจอหลักได้เลย",
   pwa_already_installed: "แอปนี้ติดตั้งไว้บนเครื่องแล้ว",
   pwa_notif_enabled: "🔔 เปิดการแจ้งเตือนข่าวใหม่แล้ว",
@@ -170,7 +160,6 @@ window.LANG_TH = {
   pwa_notif_btn_denied: "การแจ้งเตือนถูกปิดไว้ในตั้งค่าเครื่อง",
   pwa_notif_btn_default: "กดเพื่อเปิดรับแจ้งเตือนข่าวใหม่",
 
-  // Admin Page
   admin_page_title: "ระบบจัดการข้อมูลสำหรับแอดมิน | Employee Portal",
   admin_heading: "Admin Management Center",
   admin_subtitle: "บริหารจัดการข้อมูลข่าวสาร แอปพลิเคชัน ผู้ใช้งาน และตรวจสอบบันทึกความปลอดภัยของระบบ",
@@ -193,7 +182,6 @@ window.LANG_TH = {
   admin_btn_migrate: "🔄 ตรวจสอบโครงสร้างคอลัมน์ (Migrate Schema)",
   admin_btn_seed: "🌱 สร้างฐานข้อมูลเริ่มต้น (Seed Database)",
 
-  // Admin News
   admin_news_search_ph: "ค้นหาตามหัวข้อ หรือหมวดหมู่...",
   admin_news_add_btn: "เพิ่มข่าวสารใหม่",
   admin_news_col_id: "ID",
@@ -221,7 +209,6 @@ window.LANG_TH = {
   admin_bilingual_badge_my: "🇲🇲 ภาษาพม่า (Myanmar)",
   admin_bilingual_hint: "กรอกข้อมูลทั้ง 2 ภาษาเพื่อให้พนักงานสามารถกดสลับดูภาษาไทยและพม่าได้",
 
-  // Admin Videos
   admin_videos_title: "จัดการลิงก์วิดีโอ YouTube (3 ช่อง)",
   admin_videos_subtitle: "กำหนดลิงก์วิดีโอ YouTube ทั้ง 3 ช่อง (รองรับ 2 ภาษา ไทย/พม่า) ที่จะแสดงในหน้าแรก",
   admin_videos_save: "💾 บันทึกการเปลี่ยนแปลง",
@@ -232,7 +219,6 @@ window.LANG_TH = {
   admin_videos_desc_th: "คำอธิบาย (ไทย)",
   admin_videos_desc_my: "คำอธิบาย (พม่า)",
 
-  // Admin Apps & Department Access
   admin_apps_search_ph: "ค้นหาตามชื่อแอป หมวดหมู่ หรือแผนก...",
   admin_apps_add_btn: "เพิ่มแอปพลิเคชันใหม่",
   admin_apps_matrix_btn: "🛡️ กำหนดสิทธิ์ตามแผนก",
@@ -270,7 +256,6 @@ window.LANG_TH = {
   admin_matrix_all_col: "ทุกแผนก",
   admin_matrix_search_ph: "ค้นหาแอปในตารางสิทธิ์...",
 
-  // Admin Users
   admin_users_search_ph: "ค้นหารหัสพนักงาน ชื่อ หรือแผนก...",
   admin_users_add_btn: "เพิ่มพนักงานใหม่",
   admin_users_col_empid: "Employee ID",
@@ -298,7 +283,6 @@ window.LANG_TH = {
   admin_pin_new_label: "รหัส PIN ใหม่ 4 หลัก",
   admin_pin_save_btn: "บันทึก PIN ใหม่",
 
-  // Admin Empty States & Confirms
   admin_news_change_img: "✕ เปลี่ยนรูป",
   admin_news_img_ready: "พร้อมบันทึกลง Google Drive",
   admin_news_img_in_use: "รูปที่กำลังใช้งาน",
@@ -317,7 +301,6 @@ window.LANG_TH = {
   admin_confirm_seed_db: "คุณต้องการสร้างตารางฐานข้อมูลและใส่ข้อมูลเริ่มต้น (Seed Data) ใช่หรือไม่? (ฟังก์ชันนี้จะไม่ลบชีตที่มีอยู่แล้ว)",
   admin_dept_duplicate: "แผนกนี้มีอยู่ในรายการแล้ว",
 
-  // Admin Contacts & Logs
   admin_contacts_title: "รายการแจ้งปัญหาและติดต่อสอบถาม",
   admin_contacts_refresh: "🔄 รีเฟรชรายการ",
   admin_contacts_col_id: "Ticket ID",

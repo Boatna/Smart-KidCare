@@ -171,7 +171,7 @@ const PWA = (function () {
       neverAskAgain(KEYS.install);
       hidePrompt();
       updateInstallEntryPoints();
-      toast("🎉 ติดตั้งเรียบร้อย เปิดจากหน้าจอหลักได้เลย", "success", 5000);
+      toast(tr("pwa_installed_toast", "🎉 ติดตั้งเรียบร้อย เปิดจากหน้าจอหลักได้เลย"), "success", 5000);
     });
   }
 
@@ -219,7 +219,7 @@ const PWA = (function () {
 
   async function promptInstall() {
     if (isStandalone) {
-      toast("แอปนี้ติดตั้งไว้บนเครื่องแล้ว", "info");
+      toast(tr("pwa_already_installed", "แอปนี้ติดตั้งไว้บนเครื่องแล้ว"), "info");
       return;
     }
 
@@ -398,7 +398,7 @@ const PWA = (function () {
 
   async function requestNotificationPermission() {
     if (!isNotificationSupported()) {
-      toast("อุปกรณ์นี้ไม่รองรับการแจ้งเตือน (บน iPhone ต้องติดตั้งแอปลงหน้าจอโฮมก่อน)", "warning", 5000);
+      toast(tr("pwa_notif_unsupported", "อุปกรณ์นี้ไม่รองรับการแจ้งเตือน (บน iPhone ต้องติดตั้งแอปลงหน้าจอโฮมก่อน)"), "warning", 5000);
       return "unsupported";
     }
 
@@ -407,11 +407,11 @@ const PWA = (function () {
       updateNotificationButtonUI(permission);
 
       if (permission === "granted") {
-        toast("🔔 เปิดการแจ้งเตือนข่าวใหม่แล้ว", "success", 3500);
+        toast(tr("pwa_notif_enabled", "🔔 เปิดการแจ้งเตือนข่าวใหม่แล้ว"), "success", 3500);
         checkNewNewsAndNotify();
         subscribeUserToPush();
       } else if (permission === "denied") {
-        toast("การแจ้งเตือนถูกปิดไว้ เปิดใหม่ได้ในการตั้งค่าของเบราว์เซอร์/ระบบ", "warning", 5000);
+        toast(tr("pwa_notif_denied", "การแจ้งเตือนถูกปิดไว้ เปิดใหม่ได้ในการตั้งค่าของเบราว์เซอร์/ระบบ"), "warning", 5000);
       } else {
         snooze(KEYS.notif, NOTIF_SNOOZE_DAYS);
       }
