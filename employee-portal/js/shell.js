@@ -14,7 +14,16 @@
   ];
   const ADMIN_ITEM = { href: "admin.html", labelKey: "nav_admin", shortKey: "nav_admin_short", label: "แผงควบคุมแอดมิน", short: "แอดมิน", icon: "settings" };
 
-  const EXTRA_ITEMS = [];
+  const EXTRA_ITEMS = [
+    {
+      hrefKey: "nav_regulations_url",
+      href: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1",
+      labelKey: "nav_regulations",
+      label: "ข้อบังคับเกี่ยวกับการทำงาน",
+      icon: "book",
+      external: true
+    }
+  ];
 
   const svg = (p) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
   const ICONS = {
@@ -25,6 +34,7 @@
     calendar: svg('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
     clock: svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
     file: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>'),
+    book: svg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
     wallet: svg('<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>'),
     menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     install: svg('<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 21h14"/>'),
@@ -50,7 +60,7 @@
     const user = (A && A.getUser && A.getUser()) || null;
     const isAdmin = Boolean(A && A.isAdmin && A.isAdmin());
     const items = NAV_ITEMS.concat(isAdmin ? [ADMIN_ITEM] : []);
-    const isActive = (it) => String(it.href).toLowerCase() === page;
+    const isActive = (it) => !it.external && String(it.href).toLowerCase() === page;
     const current = items.find(isActive);
 
     document.body.classList.add("has-shell");
@@ -65,9 +75,21 @@
       brand.after(headerTitleEl);
     }
 
+    const safeUrl = (u) => (typeof Utils !== "undefined" && Utils.safeUrl) ? Utils.safeUrl(u) : u;
+    const resolveHref = (it) => {
+      if (!it.hrefKey) return it.href;
+      const raw = tr(it.hrefKey, it.href);
+      const val = (raw && raw !== it.hrefKey) ? String(raw).trim() : "";
+      return safeUrl(val || it.href);
+    };
+
     const linkHtml = (it) => {
       const lbl = tr(it.labelKey, it.label);
-      return '<li><a class="sb-link' + (isActive(it) ? " active" : "") + '" href="' + esc(it.href) + '" data-i18n-title="' + esc(it.labelKey) + '" title="' + esc(lbl) + '"' +
+      const href = resolveHref(it);
+      const hrefAttrs = it.hrefKey
+        ? ' data-i18n-href="' + esc(it.hrefKey) + '" data-i18n-href-fallback="' + esc(it.href) + '"'
+        : "";
+      return '<li><a class="sb-link' + (isActive(it) ? " active" : "") + '" href="' + esc(href) + '"' + hrefAttrs + ' data-i18n-title="' + esc(it.labelKey) + '" title="' + esc(lbl) + '"' +
       (isActive(it) ? ' aria-current="page"' : "") + (it.external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" +
       icon(it.icon) + '<span class="sb-label" data-i18n="' + esc(it.labelKey) + '">' + esc(lbl) + "</span></a></li>";
     };

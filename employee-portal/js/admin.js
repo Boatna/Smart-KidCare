@@ -124,8 +124,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const delay = Math.min(idx * 0.04, 0.3);
       const primaryTitle = pick(item, "title", "titleMy");
       const primaryDetail = pick(item, "detail", "detailMy");
-      const myTitleBadge = item.titleMy
-        ? `<div class="bilingual-subline"><span class="lang-tag lang-tag-my">MY</span> ${Utils.escapeHtml(item.titleMy)}</div>`
+      const currentLang = (typeof I18n !== "undefined") ? I18n.getLang() : "th";
+      const altLangTag = currentLang === "my" ? "TH" : "MY";
+      const altLangClass = currentLang === "my" ? "lang-tag-th" : "lang-tag-my";
+      const altTitle = currentLang === "my" ? (item.title || "") : (item.titleMy || "");
+      const altTitleBadge = (altTitle && altTitle !== primaryTitle)
+        ? `<div class="bilingual-subline"><span class="lang-tag ${altLangClass}">${altLangTag}</span> ${Utils.escapeHtml(altTitle)}</div>`
         : "";
 
       return `
@@ -133,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <td><strong>${Utils.escapeHtml(item.id)}</strong></td>
           <td style="max-width: 280px;">
             <div style="font-weight: 600;">${Utils.escapeHtml(primaryTitle)}</div>
-            ${myTitleBadge}
+            ${altTitleBadge}
             <small style="color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;">${Utils.escapeHtml(primaryDetail)}</small>
           </td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(item.category || 'General')}</span></td>
@@ -199,7 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dropzonePrompt) dropzonePrompt.style.display = "none";
       if (dropzonePreview) dropzonePreview.style.display = "flex";
       if (previewFileName) previewFileName.innerText = file.name;
-      if (previewFileSize) previewFileSize.innerText = "กำลังปรับขนาดและบีบอัดรูปภาพ...";
+      if (previewFileSize) previewFileSize.innerText = tr("admin_news_img_compressing", "กำลังปรับขนาดและบีบอัดรูปภาพ...");
 
       const compressed = await Utils.compressImage(file, 1400, 0.82);
       selectedNewsImageFile = compressed;
@@ -213,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (previewUploadStatus) {
         previewUploadStatus.className = "preview-status badge badge-primary";
-        previewUploadStatus.innerText = "พร้อมบันทึกลง Google Drive";
+        previewUploadStatus.innerText = tr("admin_news_img_ready", "พร้อมบันทึกลง Google Drive");
       }
     } catch (err) {
       Utils.showToast("เกิดข้อผิดพลาดในการประมวลผลรูปภาพ: " + (err.message || err), "danger");
@@ -326,11 +330,11 @@ document.addEventListener("DOMContentLoaded", () => {
         newsPreviewImg.onerror = () => Utils.handleImageError(newsPreviewImg, item.imageUrl);
         newsPreviewImg.src = displayUrl;
       }
-      if (previewFileName) previewFileName.innerText = "รูปภาพปัจจุบัน";
+      if (previewFileName) previewFileName.innerText = tr("admin_news_img_current", "รูปภาพปัจจุบัน");
       if (previewFileSize) previewFileSize.innerText = item.imageUrl.includes("drive.google.com") || item.imageUrl.includes("googleusercontent.com") ? "Google Drive Image" : "Image URL";
       if (previewUploadStatus) {
         previewUploadStatus.className = "preview-status badge badge-success";
-        previewUploadStatus.innerText = "รูปที่กำลังใช้งาน";
+        previewUploadStatus.innerText = tr("admin_news_img_in_use", "รูปที่กำลังใช้งาน");
       }
       if (dropzonePrompt) dropzonePrompt.style.display = "none";
       if (dropzonePreview) dropzonePreview.style.display = "flex";
@@ -561,8 +565,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const delay = Math.min(idx * 0.04, 0.3);
       const primaryName = pick(app, "appName", "appNameMy");
       const primaryDesc = pick(app, "description", "descriptionMy");
-      const myNameLine = app.appNameMy
-        ? `<div class="bilingual-subline"><span class="lang-tag lang-tag-my">MY</span> ${Utils.escapeHtml(app.appNameMy)}</div>`
+      const currentLang = (typeof I18n !== "undefined") ? I18n.getLang() : "th";
+      const altLangTag = currentLang === "my" ? "TH" : "MY";
+      const altLangClass = currentLang === "my" ? "lang-tag-th" : "lang-tag-my";
+      const altName = currentLang === "my" ? (app.appName || "") : (app.appNameMy || "");
+      const altNameLine = (altName && altName !== primaryName)
+        ? `<div class="bilingual-subline"><span class="lang-tag ${altLangClass}">${altLangTag}</span> ${Utils.escapeHtml(altName)}</div>`
         : "";
 
       return `
@@ -570,7 +578,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <td><strong>${Utils.escapeHtml(app.id)}</strong></td>
           <td>
             <div style="font-weight: 600;">${Utils.escapeHtml(primaryName)}</div>
-            ${myNameLine}
+            ${altNameLine}
             <small style="color: var(--text-secondary);">${Utils.escapeHtml(primaryDesc || '')}</small>
           </td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(app.category)}</span></td>
@@ -758,6 +766,12 @@ document.addEventListener("DOMContentLoaded", () => {
       };
 
       const action = id ? "updateApp" : "addApp";
+      const submitBtn = appForm.querySelector("button[type='submit']");
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+      }
       try {
         const res = await API.post(action, payload);
         if (res.success) {
@@ -770,6 +784,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } catch (err) {
         Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
       }
     });
   }
@@ -787,9 +806,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     head.innerHTML = `
       <tr>
-        <th style="min-width: 210px;">${Utils.escapeHtml(tr("admin_matrix_app_col", "แอปพลิเคชัน"))}</th>
-        <th style="text-align: center; min-width: 90px;">${Utils.escapeHtml(tr("admin_matrix_all_col", "ทุกแผนก"))}</th>
-        ${knownDepartments.map(d => `<th style="text-align: center; min-width: 110px;">${Utils.escapeHtml(d)}</th>`).join("")}
+        <th class="matrix-col-app">${Utils.escapeHtml(tr("admin_matrix_app_col", "แอปพลิเคชัน"))}</th>
+        <th class="matrix-col-all">${Utils.escapeHtml(tr("admin_matrix_all_col", "ทุกแผนก"))}</th>
+        ${knownDepartments.map(d => `<th class="matrix-col-dept">${Utils.escapeHtml(d)}</th>`).join("")}
       </tr>
     `;
 
@@ -909,6 +928,10 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.saveAppDeptMatrix = async function() {
+    if (adminAppsList.length === 0) {
+      Utils.showToast(tr("admin_apps_empty", "ไม่พบรายการแอปพลิเคชัน"), "warning");
+      return;
+    }
     const btn = document.getElementById("btnSaveAppMatrix");
     const originalHtml = btn ? btn.innerHTML : "";
     if (btn) {
@@ -1120,6 +1143,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const action = isCreate ? "addUser" : "updateUser";
+      const submitBtn = userForm.querySelector("button[type='submit']");
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+      }
       try {
         const res = await API.post(action, payload);
         if (res.success) {
@@ -1131,7 +1160,12 @@ document.addEventListener("DOMContentLoaded", () => {
           Utils.showToast(res.message, "danger");
         }
       } catch (err) {
-        Utils.showToast("เกิดข้อผิดพลาดในการเชื่อมต่อ", "danger");
+        Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
       }
     });
   }
@@ -1157,6 +1191,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      const submitBtn = changePinForm.querySelector("button[type='submit']");
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+      }
       try {
         const res = await API.post("changePin", { employeeId: empId, newPin, adminId });
         if (res.success) {
@@ -1167,7 +1207,12 @@ document.addEventListener("DOMContentLoaded", () => {
           Utils.showToast(res.message, "danger");
         }
       } catch (err) {
-        Utils.showToast("เกิดข้อผิดพลาด", "danger");
+        Utils.showToast(tr("error_title", "เกิดข้อผิดพลาด"), "danger");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
       }
     });
   }
@@ -1664,6 +1709,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.addEventListener("langchange", () => {
+    if (toggleImageUrlInput && imageUrlWrapper) {
+      const isHidden = imageUrlWrapper.style.display === "none";
+      toggleImageUrlInput.innerText = isHidden
+        ? tr("admin_news_img_url_show", "🔗 หรือระบุ URL รูปภาพโดยตรง")
+        : tr("admin_news_img_url_hide", "▲ ซ่อนการระบุ URL รูปภาพ");
+    }
     if (adminNewsList.length > 0) renderAdminNews();
     if (adminAppsList.length > 0) renderAdminApps();
     if (adminUsersList.length > 0) renderAdminUsers();

@@ -14,6 +14,8 @@ window.LANG_MY = {
   nav_apps_short: "စနစ်များ",
   nav_contact: "ဆက်သွယ်ရန် / ပြဿနာတိုင်ကြားရန်",
   nav_contact_short: "ဆက်သွယ်ရန်",
+  nav_regulations: "အလုပ်စည်းမျဉ်းစည်းကမ်းများ",
+  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1", // เปลี่ยนเป็นลิงก์ฉบับภาษาพม่าได้ที่นี่
   nav_admin: "စီမံခန့်ခွဲသူ စာမျက်နှာ",
   nav_admin_short: "Admin",
   nav_admin_pill: "⚙️ Admin Panel",
@@ -298,6 +300,11 @@ window.LANG_MY = {
 
   // Admin Empty States & Confirms
   admin_news_change_img: "✕ ပုံပြောင်းရန်",
+  admin_news_img_ready: "Google Drive သို့ သိမ်းဆည်းရန် အသင့်ဖြစ်ပါပြီ",
+  admin_news_img_in_use: "လက်ရှိအသုံးပြုနေသောပုံ",
+  admin_news_img_current: "လက်ရှိဓာတ်ပုံ",
+  admin_news_img_compressing: "ဓာတ်ပုံအရွယ်အစား ချိန်ညှိနေပါသည်...",
+  admin_saving: "သိမ်းဆည်းနေပါသည်...",
   admin_news_empty: "သတင်းအချက်အလက် မတွေ့ရှိပါ",
   admin_apps_empty: "အက်ပ်စာရင်း မတွေ့ရှိပါ",
   admin_users_empty: "ဝန်ထမ်းအချက်အလက် မတွေ့ရှိပါ",

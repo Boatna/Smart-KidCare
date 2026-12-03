@@ -204,7 +204,6 @@
         } catch (err) {
           showError(tr("login_err_connect", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง"));
         } finally {
-          // ถ้าเข้าสู่ระบบสำเร็จ ให้ปุ่มค้างสถานะ "กำลังตรวจสอบ" จนเปลี่ยนหน้า กันกดซ้ำ
           if (!loginSucceeded) {
             btnLogin.disabled = false;
             btnLogin.innerHTML = `<span data-i18n="login_submit">${Utils.escapeHtml(tr("login_submit", "เข้าสู่ระบบ"))}</span>`;

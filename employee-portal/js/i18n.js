@@ -97,6 +97,17 @@ const I18n = (function () {
       if (key) el.setAttribute("aria-label", t(key));
     });
 
+    scope.querySelectorAll("[data-i18n-href]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-href");
+      if (!key) return;
+      const raw = t(key);
+      const val = (raw && raw !== key) ? String(raw).trim() : "";
+      const fallback = el.getAttribute("data-i18n-href-fallback") || "#";
+      const target = val || fallback;
+      const safe = (typeof Utils !== "undefined" && Utils.safeUrl) ? Utils.safeUrl(target) : target;
+      el.setAttribute("href", safe);
+    });
+
     updateSwitcherUI();
   }
 

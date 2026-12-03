@@ -14,6 +14,8 @@ window.LANG_TH = {
   nav_apps_short: "ระบบงาน",
   nav_contact: "ติดต่อสอบถาม/แจ้งปัญหา",
   nav_contact_short: "แจ้งปัญหา",
+  nav_regulations: "ข้อบังคับเกี่ยวกับการทำงาน",
+  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1",
   nav_admin: "แผงควบคุมแอดมิน",
   nav_admin_short: "แอดมิน",
   nav_admin_pill: "⚙️ Admin Panel",
@@ -298,6 +300,11 @@ window.LANG_TH = {
 
   // Admin Empty States & Confirms
   admin_news_change_img: "✕ เปลี่ยนรูป",
+  admin_news_img_ready: "พร้อมบันทึกลง Google Drive",
+  admin_news_img_in_use: "รูปที่กำลังใช้งาน",
+  admin_news_img_current: "รูปภาพปัจจุบัน",
+  admin_news_img_compressing: "กำลังปรับขนาดและบีบอัดรูปภาพ...",
+  admin_saving: "กำลังบันทึกข้อมูล...",
   admin_news_empty: "ไม่พบข้อมูลข่าวสาร",
   admin_apps_empty: "ไม่พบรายการแอปพลิเคชัน",
   admin_users_empty: "ไม่พบข้อมูลพนักงาน",

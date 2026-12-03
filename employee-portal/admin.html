@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ระบบจัดการข้อมูลสำหรับแอดมิน | Employee Portal</title>
-
-  <!-- PWA & Mobile Meta Tags -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0284C7">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,8 +11,6 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="BW Portal">
-
-  <!-- Favicons -->
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -23,8 +19,6 @@
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
-
-  <!-- Navigation Bar -->
   <header class="navbar">
     <div class="nav-container">
       <a href="index.html" class="brand">
@@ -42,7 +36,6 @@
       </nav>
 
       <div class="nav-user" id="navUser">
-        <!-- Rendered by auth.js -->
       </div>
 
       <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" data-i18n="nav_install_pwa" data-i18n-title="nav_install_pwa_full" title="ติดตั้งแอปบนอุปกรณ์">
@@ -55,7 +48,6 @@
     </div>
   </header>
 
-  <!-- Admin Panel Layout -->
   <main class="main-content">
     <div class="page-header animate-fade-in">
       <h1 class="page-title">
@@ -66,7 +58,6 @@
     </div>
 
     <div class="admin-layout">
-      <!-- Admin Sidebar Menu -->
       <aside class="admin-sidebar animate-fade-in">
         <ul class="admin-nav">
           <li class="admin-nav-item active" data-tab="tab-dashboard">
@@ -104,10 +95,7 @@
         </ul>
       </aside>
 
-      <!-- Main Content Pane -->
       <section class="admin-content">
-
-        <!-- TAB 1: DASHBOARD OVERVIEW -->
         <div id="tab-dashboard" class="admin-tab-pane active">
           <div class="stats-grid">
             <div class="stat-card">
@@ -140,7 +128,7 @@
             </div>
           </div>
 
-          <div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+          <div class="card admin-overview-card">
             <h3 style="margin-bottom: 0.75rem;" data-i18n="admin_welcome_title">ยินดีต้อนรับสู่ Employee Portal Admin Panel</h3>
             <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.25rem;" data-i18n="admin_welcome_desc">
               ระบบนี้เชื่อมต่อกับ Google Sheets และ Google Apps Script REST API
@@ -148,11 +136,11 @@
               โดยอัตโนมัติเพื่อความปลอดภัยและความโปร่งใสในการบริหารจัดการระบบ
             </p>
 
-            <div style="border-top: 1px solid var(--border-color); padding-top: 1.25rem;">
-              <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-primary);" data-i18n="admin_db_tools">
+            <div class="admin-db-section">
+              <h4 class="admin-db-title" data-i18n="admin_db_tools">
                 🛠️ เครื่องมือบำรุงรักษาฐานข้อมูล Google Sheets (Database Tools)
               </h4>
-              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <div class="admin-db-actions">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="runEnsureSheets()" id="btnEnsureSheets" data-i18n="admin_btn_ensure">
                   📋 ตรวจสอบชีตทั้งหมด (Ensure Sheets)
                 </button>
@@ -167,12 +155,10 @@
           </div>
         </div>
 
-
-        <!-- TAB 2: NEWS MANAGEMENT -->
         <div id="tab-news" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
-              <div class="search-box" style="min-width: 280px;">
+              <div class="search-box admin-search-box">
                 <input type="text" id="searchAdminNews" class="form-control" data-i18n-placeholder="admin_news_search_ph" placeholder="ค้นหาตามหัวข้อ หรือหมวดหมู่...">
               </div>
               <button class="btn btn-primary btn-sm" onclick="openCreateNewsModal()">
@@ -192,57 +178,54 @@
                 </tr>
               </thead>
               <tbody id="newsTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- TAB: YOUTUBE MANAGEMENT (3 SLOTS) -->
         <div id="tab-videos" class="admin-tab-pane">
-          <div class="table-container" style="padding: 1.5rem;">
-            <div style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
-              <div>
-                <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem;" data-i18n="admin_videos_title">
+          <div class="admin-panel-card">
+            <div class="admin-panel-header">
+              <div class="admin-panel-heading">
+                <h3 class="admin-panel-title" data-i18n="admin_videos_title">
                   จัดการลิงก์วิดีโอ YouTube (3 ช่อง)
                 </h3>
-                <p style="font-size: 0.875rem; color: var(--text-secondary);" data-i18n="admin_videos_subtitle">
+                <p class="admin-panel-subtitle" data-i18n="admin_videos_subtitle">
                   กำหนดลิงก์วิดีโอ YouTube ทั้ง 3 ช่อง (รองรับ 2 ภาษา ไทย/พม่า) ที่จะแสดงในหน้าแรก
                 </p>
               </div>
-              <button class="btn btn-primary" onclick="saveAdminVideos()" data-i18n="admin_videos_save">
+              <button class="btn btn-primary admin-videos-save-btn" onclick="saveAdminVideos()" data-i18n="admin_videos_save">
                 💾 บันทึกการเปลี่ยนแปลง
               </button>
             </div>
 
             <form id="adminVideosForm" onsubmit="event.preventDefault(); saveAdminVideos();">
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.25rem;">
-                <!-- Video 1 -->
-                <div class="video-edit-slot-card" style="background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+              <div class="admin-videos-grid">
+                <div class="video-edit-slot-card">
                   <div class="slot-badge">YouTube Slot 1</div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
                     <input type="text" id="adminVidTitle1" class="form-control" required placeholder="ชื่อคลิปช่องที่ 1 (ไทย)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
                     <input type="text" id="adminVidTitleMy1" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၁ (မြန်မာ)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label">YouTube URL</label>
                     <input type="url" id="adminVidUrl1" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
                   </div>
-                  <div class="form-grid-2" style="gap: 0.65rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-grid-2 video-cat-grid">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_th">หมวดหมู่ (ไทย)</label>
                       <input type="text" id="adminVidCat1" class="form-control" placeholder="เช่น แนะนำองค์กร">
                     </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_my">หมวดหมู่ (พม่า)</label>
                       <input type="text" id="adminVidCatMy1" class="form-control" placeholder="အမျိုးအစား (မြန်မာ)">
                     </div>
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
                     <textarea id="adminVidDesc1" class="form-control" rows="2" placeholder="คำอธิบายคลิป (ไทย)..."></textarea>
                   </div>
@@ -251,33 +234,31 @@
                     <textarea id="adminVidDescMy1" class="form-control" rows="2" placeholder="ဗီဒီယိုဖော်ပြချက် (မြန်မာ)..."></textarea>
                   </div>
                 </div>
-
-                <!-- Video 2 -->
-                <div class="video-edit-slot-card" style="background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+                <div class="video-edit-slot-card">
                   <div class="slot-badge">YouTube Slot 2</div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
                     <input type="text" id="adminVidTitle2" class="form-control" required placeholder="ชื่อคลิปช่องที่ 2 (ไทย)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
                     <input type="text" id="adminVidTitleMy2" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၂ (မြန်မာ)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label">YouTube URL</label>
                     <input type="url" id="adminVidUrl2" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
                   </div>
-                  <div class="form-grid-2" style="gap: 0.65rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-grid-2 video-cat-grid">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_th">หมวดหมู่ (ไทย)</label>
                       <input type="text" id="adminVidCat2" class="form-control" placeholder="เช่น คู่มือการใช้งาน">
                     </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_my">หมวดหมู่ (พม่า)</label>
                       <input type="text" id="adminVidCatMy2" class="form-control" placeholder="အမျိုးအစား (မြန်မာ)">
                     </div>
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
                     <textarea id="adminVidDesc2" class="form-control" rows="2" placeholder="คำอธิบายคลิป (ไทย)..."></textarea>
                   </div>
@@ -286,33 +267,31 @@
                     <textarea id="adminVidDescMy2" class="form-control" rows="2" placeholder="ဗီဒီယိုဖော်ပြချက် (မြန်မာ)..."></textarea>
                   </div>
                 </div>
-
-                <!-- Video 3 -->
-                <div class="video-edit-slot-card" style="background: white; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+                <div class="video-edit-slot-card">
                   <div class="slot-badge">YouTube Slot 3</div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_th">ชื่อคลิปวิดีโอ (ไทย)</label>
                     <input type="text" id="adminVidTitle3" class="form-control" required placeholder="ชื่อคลิปช่องที่ 3 (ไทย)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_title_my">ชื่อคลิปวิดีโอ (พม่า)</label>
                     <input type="text" id="adminVidTitleMy3" class="form-control" placeholder="ဗီဒီယိုခေါင်းစဉ် ၃ (မြန်မာ)">
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label">YouTube URL</label>
                     <input type="url" id="adminVidUrl3" class="form-control" required placeholder="https://www.youtube.com/watch?v=...">
                   </div>
-                  <div class="form-grid-2" style="gap: 0.65rem;">
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-grid-2 video-cat-grid">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_th">หมวดหมู่ (ไทย)</label>
                       <input type="text" id="adminVidCat3" class="form-control" placeholder="เช่น ความปลอดภัย">
                     </div>
-                    <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <div class="form-group">
                       <label class="form-label" data-i18n="admin_videos_cat_my">หมวดหมู่ (พม่า)</label>
                       <input type="text" id="adminVidCatMy3" class="form-control" placeholder="အမျိုးအစား (မြန်မာ)">
                     </div>
                   </div>
-                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <div class="form-group">
                     <label class="form-label" data-i18n="admin_videos_desc_th">คำอธิบาย (ไทย)</label>
                     <textarea id="adminVidDesc3" class="form-control" rows="2" placeholder="คำอธิบายคลิป (ไทย)..."></textarea>
                   </div>
@@ -325,15 +304,13 @@
             </form>
           </div>
         </div>
-
-        <!-- TAB 3: APPS MANAGEMENT -->
         <div id="tab-apps" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
-              <div class="search-box" style="min-width: 260px;">
+              <div class="search-box admin-search-box">
                 <input type="text" id="searchAdminApps" class="form-control" data-i18n-placeholder="admin_apps_search_ph" placeholder="ค้นหาตามชื่อแอป หมวดหมู่ หรือแผนก...">
               </div>
-              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <div class="admin-toolbar-actions">
                 <button class="btn btn-secondary btn-sm" onclick="openAppDeptMatrixModal()" data-i18n="admin_apps_matrix_btn">
                   🛡️ กำหนดสิทธิ์ตามแผนก
                 </button>
@@ -357,18 +334,14 @@
                 </tr>
               </thead>
               <tbody id="appsTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
           </div>
         </div>
-
-
-        <!-- TAB 4: USERS MANAGEMENT -->
         <div id="tab-users" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
-              <div class="search-box" style="min-width: 280px;">
+              <div class="search-box admin-search-box">
                 <input type="text" id="searchAdminUsers" class="form-control" data-i18n-placeholder="admin_users_search_ph" placeholder="ค้นหารหัสพนักงาน ชื่อ หรือแผนก...">
               </div>
               <button class="btn btn-primary btn-sm" onclick="openCreateUserModal()">
@@ -390,14 +363,11 @@
                 </tr>
               </thead>
               <tbody id="usersTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
           </div>
         </div>
 
-
-        <!-- TAB 5: CONTACT REQUESTS -->
         <div id="tab-contacts" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
@@ -419,27 +389,24 @@
                 </tr>
               </thead>
               <tbody id="contactsTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
           </div>
         </div>
 
-
-        <!-- TAB 6: LOGIN LOGS -->
         <div id="tab-loginlogs" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
-              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; flex: 1;">
-                <div class="search-box" style="min-width: 220px;">
+              <div class="admin-filter-group">
+                <div class="search-box admin-search-box admin-search-compact">
                   <input type="text" id="searchLoginLogs" class="form-control" data-i18n-placeholder="admin_loginlogs_search_ph" placeholder="ค้นหา ID, ชื่อ หรือ IP...">
                 </div>
-                <select id="filterLoginStatus" class="form-control" style="width: auto;">
+                <select id="filterLoginStatus" class="form-control admin-filter-select">
                   <option value="ALL" data-i18n="admin_logs_status_all">สถานะทั้งหมด</option>
                   <option value="SUCCESS">Success</option>
                   <option value="FAILED">Failed</option>
                 </select>
-                <select id="sortLoginLogs" class="form-control" style="width: auto;">
+                <select id="sortLoginLogs" class="form-control admin-filter-select">
                   <option value="desc" data-i18n="admin_logs_newest">เวลาล่าสุดก่อน</option>
                   <option value="asc" data-i18n="admin_logs_oldest">เวลาเก่าสุดก่อน</option>
                 </select>
@@ -456,30 +423,26 @@
                 </tr>
               </thead>
               <tbody id="loginLogsTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
             <div id="loginLogsPagination" class="pagination-wrapper"></div>
           </div>
         </div>
-
-
-        <!-- TAB 7: ADMIN ACTIVITY LOGS -->
         <div id="tab-adminlogs" class="admin-tab-pane">
           <div class="table-container">
             <div class="table-header-actions">
-              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; flex: 1;">
-                <div class="search-box" style="min-width: 220px;">
+              <div class="admin-filter-group">
+                <div class="search-box admin-search-box admin-search-compact">
                   <input type="text" id="searchAdminLogs" class="form-control" data-i18n-placeholder="admin_adminlogs_search_ph" placeholder="ค้นหา Admin ID หรือรายละเอียด...">
                 </div>
-                <select id="filterAdminAction" class="form-control" style="width: auto;">
+                <select id="filterAdminAction" class="form-control admin-filter-select">
                   <option value="ALL" data-i18n="cat_all">ทั้งหมด</option>
                   <option value="NEWS">News</option>
                   <option value="APP">App</option>
                   <option value="USER">User</option>
                   <option value="PIN">PIN</option>
                 </select>
-                <select id="sortAdminLogs" class="form-control" style="width: auto;">
+                <select id="sortAdminLogs" class="form-control admin-filter-select">
                   <option value="desc" data-i18n="admin_logs_newest">เวลาล่าสุดก่อน</option>
                   <option value="asc" data-i18n="admin_logs_oldest">เวลาเก่าสุดก่อน</option>
                 </select>
@@ -495,7 +458,6 @@
                 </tr>
               </thead>
               <tbody id="adminLogsTableBody">
-                <!-- Injected by js/admin.js -->
               </tbody>
             </table>
             <div id="adminLogsPagination" class="pagination-wrapper"></div>
@@ -507,13 +469,8 @@
     </div>
   </main>
 
-  <!-- ==============================================================================
-       MODALS FOR CRUD ACTIONS
-  ============================================================================== -->
-
-  <!-- News Create/Edit Modal -->
   <div id="newsModal" class="modal-backdrop">
-    <div class="modal-content" style="max-width: 780px;">
+    <div class="modal-content modal-content-lg">
       <div class="modal-header">
         <h3 class="modal-title" id="newsModalTitle">เพิ่ม/แก้ไขข่าวสาร</h3>
         <button class="modal-close" data-dismiss="modal">✕</button>
@@ -558,11 +515,8 @@
           </div>
           <div class="form-group">
             <label class="form-label"><span data-i18n="admin_news_img_label">รูปภาพประกอบข่าวสาร</span> <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;" data-i18n="admin_news_img_hint">(อัปโหลดบันทึกลง Google Drive อัตโนมัติ)</span></label>
-            
-            <!-- Upload Dropzone -->
             <div class="upload-dropzone" id="newsImageDropzone">
-              <input type="file" id="newsImageFileInput" accept="image/png, image/jpeg, image/jpg, image/webp" style="display: none;">
-              
+              <input type="file" id="newsImageFileInput" accept="image/png, image/jpeg, image/jpg, image/webp" style="display: none;">              
               <div class="dropzone-content" id="dropzonePrompt">
                 <div class="dropzone-icon-box">
                   <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -572,14 +526,12 @@
                 </div>
                 <div class="dropzone-hint" data-i18n="admin_news_dropzone_hint">ระบบจะสร้างโฟลเดอร์และบันทึกลง Google Drive ให้โดยอัตโนมัติ (PNG, JPG, WEBP)</div>
               </div>
-
-              <!-- Preview State -->
               <div class="dropzone-preview" id="dropzonePreview" style="display: none;">
                 <img id="newsPreviewImg" src="" alt="News Image Preview" class="preview-thumbnail">
                 <div class="preview-info">
                   <span id="previewFileName" class="preview-filename">image.jpg</span>
                   <span id="previewFileSize" class="preview-filesize">0 KB</span>
-                  <span id="previewUploadStatus" class="preview-status badge badge-success">พร้อมบันทึกลง Google Drive</span>
+                  <span id="previewUploadStatus" class="preview-status badge badge-success" data-i18n="admin_news_img_ready">พร้อมบันทึกลง Google Drive</span>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" id="btnRemoveNewsImage" data-i18n="admin_news_change_img" title="เปลี่ยนรูปภาพ">
                   ✕ เปลี่ยนรูป
@@ -587,9 +539,8 @@
               </div>
             </div>
 
-            <!-- Optional Manual URL input toggle -->
             <div style="margin-top: 0.5rem; display: flex; align-items: center; justify-content: flex-end;">
-              <button type="button" class="btn-text-link" id="toggleImageUrlInput" style="font-size: 0.8rem; color: var(--primary); background: none; border: none; cursor: pointer; padding: 0.2rem 0; text-decoration: underline;">
+              <button type="button" class="btn-text-link" id="toggleImageUrlInput" data-i18n="admin_news_img_url_show" style="font-size: 0.8rem; color: var(--primary); background: none; border: none; cursor: pointer; padding: 0.2rem 0; text-decoration: underline;">
                 🔗 หรือระบุ URL รูปภาพโดยตรง
               </button>
             </div>
@@ -627,9 +578,8 @@
     </div>
   </div>
 
-  <!-- Apps Create/Edit Modal -->
   <div id="appModal" class="modal-backdrop">
-    <div class="modal-content" style="max-width: 780px;">
+    <div class="modal-content modal-content-lg">
       <div class="modal-header">
         <h3 class="modal-title" id="appModalTitle">เพิ่ม/แก้ไขแอปพลิเคชัน</h3>
         <button class="modal-close" data-dismiss="modal">✕</button>
@@ -712,7 +662,6 @@
             </div>
           </div>
 
-          <!-- Department Access Control -->
           <div class="dept-access-box">
             <label class="form-label" style="margin-bottom: 0.5rem;" data-i18n="admin_dept_access_label">สิทธิ์การเข้าถึงตามแผนก (Department Access)</label>
             <div class="dept-mode-switch">
@@ -744,9 +693,8 @@
     </div>
   </div>
 
-  <!-- Department-App Access Matrix Modal -->
   <div id="appDeptMatrixModal" class="modal-backdrop">
-    <div class="modal-content" style="max-width: 980px;">
+    <div class="modal-content modal-content-xl">
       <div class="modal-header">
         <h3 class="modal-title" data-i18n="admin_matrix_title">กำหนดสิทธิ์การเข้าดูแอปพลิเคชันตามแผนก</h3>
         <button class="modal-close" data-dismiss="modal">✕</button>
@@ -755,9 +703,9 @@
         <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;" data-i18n="admin_matrix_desc">
           ติ๊กเลือกแผนกที่อนุญาตให้เข้าดูแต่ละแอป หรือเปิด "ทุกแผนก" เพื่อให้พนักงานทุกคนเข้าใช้งานได้
         </p>
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
-          <input type="text" id="searchMatrixApps" class="form-control" style="max-width: 300px;" data-i18n-placeholder="admin_matrix_search_ph" placeholder="ค้นหาแอปในตารางสิทธิ์...">
-          <div class="dept-add-row" style="margin-top: 0; flex: 1; min-width: 240px;">
+        <div class="matrix-toolbar">
+          <input type="text" id="searchMatrixApps" class="form-control matrix-search-input" data-i18n-placeholder="admin_matrix_search_ph" placeholder="ค้นหาแอปในตารางสิทธิ์...">
+          <div class="dept-add-row matrix-dept-add">
             <input type="text" id="matrixNewDeptInput" class="form-control" data-i18n-placeholder="admin_dept_add_ph" placeholder="เพิ่มชื่อแผนกใหม่...">
             <button type="button" class="btn btn-secondary btn-sm" id="btnMatrixAddDept" data-i18n="admin_dept_add_btn">+ เพิ่มแผนก</button>
           </div>
@@ -857,9 +805,8 @@
     </div>
   </div>
 
-  <!-- Change PIN Modal -->
   <div id="changePinModal" class="modal-backdrop">
-    <div class="modal-content" style="max-width: 420px;">
+    <div class="modal-content modal-content-sm">
       <div class="modal-header">
         <h3 class="modal-title" data-i18n="admin_pin_modal_title">เปลี่ยนรหัส PIN พนักงาน</h3>
         <button class="modal-close" data-dismiss="modal">✕</button>
@@ -892,7 +839,6 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- Scripts -->
   <script src="js/config.js"></script>
   <script src="js/lang/th.js"></script>
   <script src="js/lang/my.js"></script>

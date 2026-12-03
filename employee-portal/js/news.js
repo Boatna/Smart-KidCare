@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const carouselCounter = document.getElementById("carouselCounter");
   const carouselSection = document.getElementById("newsCarouselSection");
 
-  function initCarousel(items) {
+  function initCarousel(items, preserveIndex = false) {
     if (!carouselTrack || !items || items.length === 0) {
       if (carouselSection) carouselSection.style.display = "none";
       return;
@@ -47,7 +47,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (carouselSection) carouselSection.style.display = "block";
-    carouselIndex = 0;
+    carouselIndex = preserveIndex
+      ? Math.max(0, Math.min(carouselIndex, carouselSlides.length - 1))
+      : 0;
     carouselTrack.innerHTML = carouselSlides.map((item, idx) => {
       const isTodayItem = Utils.isToday(item.publishDate);
       const rawImgUrl = item.imageUrl || "";
@@ -202,7 +204,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Touch Swipe Gesture for Mobile and Tablet (with vertical scroll intent detection)
   function setupCarouselTouch() {
-    if (!carouselTrack) return;
+    if (!carouselTrack || carouselTrack.dataset.touchBound === "1") return;
+    carouselTrack.dataset.touchBound = "1";
     let touchStartX = 0;
     let touchStartY = 0;
     let touchEndX = 0;
@@ -631,7 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("langchange", () => {
     if (newsList.length > 0) {
-      initCarousel(newsList);
+      initCarousel(newsList, true);
       renderNews();
       const modal = document.getElementById("newsDetailModal");
       if (modal && modal.classList.contains("show") && activeDetailNewsId) {
