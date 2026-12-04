@@ -1,12 +1,3 @@
-/**
- * ==============================================================================
- * API CLIENT FOR EMPLOYEE PORTAL (PRODUCTION)
- * Communicates directly with Google Apps Script (GAS) Web App endpoint
- * - แนบ Session Token ให้ทุก Request อัตโนมัติ (Backend ตรวจสิทธิ์จาก Token)
- * - ถ้า Token หมดอายุ (AUTH_REQUIRED) จะพากลับไปหน้า Login
- * ==============================================================================
- */
-
 const API = (function() {
   const REQUEST_TIMEOUT_MS = 30000;
 
@@ -56,7 +47,6 @@ const API = (function() {
       };
     }
 
-    // Token หมดอายุ / ไม่ถูกต้อง -> ให้ Login ใหม่
     if (result && result.code === "AUTH_REQUIRED" && typeof Auth !== "undefined" && Auth.isLoggedIn()) {
       if (!/login\.html$/i.test(window.location.pathname)) {
         Auth.logout("expired");
@@ -70,7 +60,6 @@ const API = (function() {
     return { success: false, transient: true, message: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ (" + msg + ")" };
   }
 
-  // คำสั่งอ่านข้อมูลสาธารณะ (ไม่ต้อง Login) ใช้ GET ได้โดยไม่แนบ token
   const PUBLIC_READS = ["ping", "getNews", "getNewsById", "getVideos"];
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -89,7 +78,6 @@ const API = (function() {
     }
   }
 
-  // อ่านข้อมูลที่ต้อง Login ผ่าน POST: token อยู่ใน body ไม่ปรากฏใน URL / ประวัติเบราว์เซอร์
   async function postRead(action, params) {
     try {
       const token = getToken();
@@ -106,13 +94,6 @@ const API = (function() {
     }
   }
 
-  /**
-   * อ่านข้อมูลจาก GAS
-   * - คำสั่งสาธารณะ: GET ไม่แนบ token
-   * - คำสั่งที่ต้อง Login หรือ all=true: POST แนบ token ใน body
-   * ถ้าล้มเหลวชั่วคราว (เครือข่าย / GAS แน่น ตอบเป็นหน้า HTML) จะลองใหม่ 1 ครั้ง
-   * (ใช้กับคำสั่ง "อ่าน" เท่านั้น ไม่ retry คำสั่งเขียน/Login กันทำซ้ำ)
-   */
   async function get(action, params = {}) {
     if (!isGasConfigured()) {
       return { success: false, message: "ยังไม่ได้ระบุ GAS_API_URL ในการตั้งค่าระบบ" };
@@ -128,10 +109,6 @@ const API = (function() {
     return res;
   }
 
-  /**
-   * Send HTTP POST to Google Apps Script Web App
-   * Uses Content-Type text/plain to avoid CORS preflight OPTIONS restriction in GAS
-   */
   async function post(action, payload = {}) {
     if (!isGasConfigured()) {
       return { success: false, message: "ยังไม่ได้ระบุ GAS_API_URL ในการตั้งค่าระบบ" };

@@ -479,7 +479,6 @@ const Utils = (function() {
     });
   }
 
-  // Global Navbar Setup
   function setupNavbar() {
     const mobileToggle = document.getElementById("mobileToggle");
     const navLinks = document.getElementById("navLinks");
@@ -488,8 +487,6 @@ const Utils = (function() {
         e.stopPropagation();
         navLinks.classList.toggle("show");
       });
-
-      // Auto close mobile menu when clicking outside or clicking any link
       document.addEventListener("click", (e) => {
         if (!navLinks.contains(e.target) && e.target !== mobileToggle) {
           navLinks.classList.remove("show");
@@ -502,7 +499,6 @@ const Utils = (function() {
         });
       });
 
-      // ปิดเมนูเมื่อหมุนจอ/ขยายหน้าต่างจนเป็นเมนูเต็ม หรือกด Esc
       window.addEventListener("resize", () => {
         if (window.innerWidth > 1280) navLinks.classList.remove("show");
       });
@@ -510,8 +506,6 @@ const Utils = (function() {
         if (e.key === "Escape") navLinks.classList.remove("show");
       });
     }
-
-    // Populate user profile info in navbar if logged in
     function renderNavUser() {
       const user = Auth.getUser();
       const userContainer = document.getElementById("navUser");
@@ -545,8 +539,6 @@ const Utils = (function() {
     }
     renderNavUser();
     window.addEventListener("langchange", renderNavUser);
-
-    // Toggle Admin navigation item visibility
     const user = Auth.getUser();
     const adminNavLink = document.getElementById("navAdminLink");
     if (adminNavLink) {

@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // หน้านี้ต้อง Login เท่านั้น (Backend ใช้รหัสพนักงานจาก token)
   if (!Auth.requireAuth("login.html")) return;
 
   Utils.setupNavbar();
@@ -64,8 +63,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (response && response.success) {
           Utils.showToast(tr("contact_success", response.message || "ส่งเรื่องติดต่อ/แจ้งปัญหาสำเร็จเรียบร้อยแล้ว"), "success");
-          
-          // Reset form (keep employeeId/name if logged in)
           if (topicInput) topicInput.value = "";
           if (detailInput) detailInput.value = "";
           if (!currentUser) {

@@ -21,9 +21,7 @@ const Auth = (function() {
     if (!user) return;
     localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, user, { _savedAt: Date.now() })));
   }
-
-  // ออกจากระบบด้วยตัวเอง -> กลับหน้าแรก (index.html)
-  // เซสชันหมดอายุ/ถูกปิดบัญชี (reason = "expired") -> ไปหน้า Login พร้อมข้อความแจ้ง
+  
   function logout(reason) {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     if (reason === "expired") {
@@ -85,7 +83,6 @@ const Auth = (function() {
     }
   }
 
-  // กันหน้าที่ต้อง Login ค้างอยู่หลังออกจากระบบ (ปุ่ม Back / แท็บอื่น)
   const loggedInAtLoad = isLoggedIn();
   window.addEventListener("pageshow", (e) => {
     if (e.persisted && isLoggedIn() !== loggedInAtLoad) window.location.reload();

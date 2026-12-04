@@ -1,12 +1,8 @@
 (function () {
   "use strict";
-
   const getAuth = () => (typeof Auth !== "undefined" ? Auth : null);
   const getPWA = () => (typeof PWA !== "undefined" ? PWA : null);
-
   const tr = (k, fb) => (typeof I18n !== "undefined" ? I18n.t(k) : fb);
-
-  /* ---------- ตั้งค่าเมนู ---------- */
   const NAV_ITEMS = [
     { href: "index.html",   labelKey: "nav_news",    shortKey: "nav_news_short",    label: "ข่าวสารและประกาศ",        short: "หน้าหลัก",  icon: "home" },
     { href: "apps.html",    labelKey: "nav_apps",    shortKey: "nav_apps_short",    label: "ระบบและแอปพลิเคชัน",      short: "ระบบงาน",  icon: "grid" },
@@ -115,8 +111,6 @@
 
     const scrim = document.createElement("div");
     scrim.className = "app-scrim";
-
-    /* ----- Bottom Navigation (มือถือ) ----- */
     const bottom = document.createElement("nav");
     bottom.className = "bottom-nav";
     bottom.setAttribute("aria-label", tr("nav_aria_quick", "เมนูด่วน"));
@@ -140,11 +134,8 @@
       }
     });
 
-    /* ----- เปิด/ปิดเมนู ----- */
     const toggleBtn = document.getElementById("mobileToggle");
     if (toggleBtn) { toggleBtn.setAttribute("aria-controls", "appSidebar"); toggleBtn.setAttribute("aria-expanded", "false"); }
-
-    // Desktop: ย่อ/ขยาย Sidebar และจำค่าไว้
     function setCollapsed(on, save) {
       document.body.classList.toggle("sb-collapsed", on);
       if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(!on));
@@ -188,7 +179,6 @@
     labelTables();
   }
 
-  /* ---------- ตาราง → Card List บนมือถือ ---------- */
   function labelTables() {
     document.querySelectorAll("table.data-table").forEach((table) => {
       const body = table.tBodies[0];
@@ -196,12 +186,12 @@
       const apply = () => {
         const heads = Array.from(table.querySelectorAll("thead th")).map((th) => th.textContent.trim());
         body.querySelectorAll(":scope > tr").forEach((tr) => {
-          if (tr.children.length !== heads.length) return;      // แถว empty-state (colspan) ไม่ใส่ label
+          if (tr.children.length !== heads.length) return;
           Array.from(tr.children).forEach((td, i) => td.setAttribute("data-label", heads[i]));
         });
       };
       apply();
-      new MutationObserver(apply).observe(body, { childList: true });   // แถวที่ถูกเรนเดอร์ใหม่ภายหลัง
+      new MutationObserver(apply).observe(body, { childList: true });
       window.addEventListener("langchange", () => setTimeout(apply, 0));
     });
   }

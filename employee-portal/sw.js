@@ -34,7 +34,6 @@ const ASSETS_TO_CACHE = [
   "./favicon.ico"
 ];
 
-// Install Event - Safe caching that does not break if single asset fails
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -49,7 +48,6 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Activate Event - Clean up previous version caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -76,18 +74,12 @@ function putInCache(request, response) {
   }
 }
 
-// Fetch Event
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-
-  // Ignore non-GET requests (e.g. POST to GAS API)
   if (request.method !== "GET") {
     return;
   }
-
   const url = new URL(request.url);
-
-  // GAS API: ห้ามแคช (มี Token/ข้อมูลส่วนตัว) ถ้าออฟไลน์ให้ตอบ JSON
   if (isGasRequest(url)) {
     event.respondWith(
       fetch(request).catch(() => new Response(JSON.stringify({
@@ -101,7 +93,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ไฟล์จากโดเมนอื่น (รูปข่าว, YouTube, ipify, Google Fonts) ปล่อยให้เบราว์เซอร์จัดการเอง
   if (url.origin !== self.location.origin) {
     return;
   }
@@ -110,7 +101,6 @@ self.addEventListener("fetch", (event) => {
     request.destination === "script" ||
     request.destination === "style";
 
-  // HTML / JS / CSS: Network First
   if (isCode) {
     event.respondWith((async () => {
       try {
@@ -130,7 +120,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // อื่นๆ (รูป/ไอคอน/manifest): Stale-While-Revalidate
   event.respondWith((async () => {
     const cached = await caches.match(request);
     const fetching = fetch(request).then((networkResponse) => {
@@ -140,10 +129,6 @@ self.addEventListener("fetch", (event) => {
     return cached || fetching;
   })());
 });
-
-// ==============================================================================
-// PUSH NOTIFICATION EVENTS
-// ==============================================================================
 
 self.addEventListener("push", (event) => {
   let data = {

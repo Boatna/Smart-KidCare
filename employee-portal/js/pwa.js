@@ -138,7 +138,6 @@ const PWA = (function () {
   }
 
   function scheduleEvaluate() {
-    // ปิดป๊อปอัพอัตโนมัติ: ผู้ใช้กดติดตั้งจากเมนู Sidebar และกดแจ้งเตือนจากปุ่มกระดิ่งบน Header แทน
     return;
   }
 
@@ -156,8 +155,6 @@ const PWA = (function () {
     if (canPromptNotifications()) showNotificationPrompt();
   }
 
-  // ต้องผูก listener ทันทีที่สคริปต์โหลด (ไม่รอ DOMContentLoaded)
-  // เพราะ Chrome อาจยิง beforeinstallprompt ก่อน init() ทำงาน ทำให้พลาด event แล้วติดตั้งไม่ได้
   function setupInstallListeners() {
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
@@ -242,7 +239,6 @@ const PWA = (function () {
     if (isInAppBrowser) return openGuide("inapp");
     if (isIOS) return openGuide("ios");
 
-    // Android/เบราว์เซอร์อื่น ที่ยังไม่ได้รับ beforeinstallprompt: แสดงวิธีติดตั้งด้วยตนเองแทนข้อความสั้นๆ
     openGuide("android");
   }
 

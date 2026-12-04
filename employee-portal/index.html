@@ -14,7 +14,6 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
@@ -25,7 +24,6 @@
         <img src="assets/icons/app-icon.png" alt="BW Logo" class="brand-img">
         <span>Employee Portal</span>
       </a>
-
       <nav>
         <ul class="nav-links" id="navLinks">
           <li><a href="index.html" class="nav-link active" data-i18n="nav_news">ข่าวสารและประกาศ</a></li>
@@ -34,14 +32,11 @@
           <li><a href="admin.html" id="navAdminLink" class="nav-link admin-pill" style="display: none;" data-i18n="nav_admin_pill">⚙️ Admin Panel</a></li>
         </ul>
       </nav>
-
       <div class="nav-user" id="navUser">
       </div>
-
       <button id="navBtnInstallPWA" class="btn-pwa-nav" onclick="PWA.promptInstall()" data-i18n="nav_install_pwa" data-i18n-title="nav_install_pwa_full" title="ติดตั้งแอปบนอุปกรณ์">
         📲 ติดตั้งแอป
       </button>
-
       <button class="nav-mobile-toggle" id="mobileToggle" aria-label="Toggle Navigation">
         ☰
       </button>
@@ -55,7 +50,6 @@
       </h1>
       <p class="page-subtitle" data-i18n="news_subtitle">ติดตามข่าวประชาสัมพันธ์ กิจกรรมภายใน และประกาศสำคัญสำหรับพนักงาน</p>
     </div>
-
     <section class="news-carousel-section animate-fade-in" id="newsCarouselSection" aria-label="ข่าวเด่นวันนี้">
       <div class="carousel-header">
         <div class="carousel-header-left">
@@ -74,7 +68,6 @@
           </button>
         </div>
       </div>
-
       <div class="carousel-viewport" id="carouselViewport">
         <button class="carousel-float-arrow prev" id="carouselFloatPrev" data-i18n-aria="news_carousel_prev" data-i18n-title="news_carousel_prev" aria-label="ข่าวก่อนหน้า" title="ข่าวก่อนหน้า">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
@@ -85,7 +78,6 @@
         <div class="carousel-track" id="carouselTrack">
         </div>
       </div>
-
       <div class="carousel-dots" id="carouselDots">
       </div>
     </section>
@@ -98,7 +90,6 @@
           <input type="text" id="searchNews" class="form-control" data-i18n-placeholder="news_search_placeholder" placeholder="ค้นหาข่าวสาร หรือประกาศ...">
         </div>
       </div>
-
       <div class="filter-categories">
         <button class="filter-btn active" data-category="ALL" data-i18n="cat_all">ทั้งหมด</button>
         <button class="filter-btn" data-category="ANNOUNCEMENT" data-i18n="cat_announcement">ประกาศสำคัญ</button>
@@ -112,7 +103,6 @@
     </div>
     <nav class="news-pagination" id="newsPagination" data-i18n-aria="news_pagination_aria" aria-label="ตัวแบ่งหน้าข่าวสาร" style="display: none;"></nav>
     </div>
-
     <aside class="quick-apps-panel animate-fade-in" aria-label="ทางลัดเข้าสู่ระบบงาน">
       <div class="quick-apps-head">
         <h2 class="quick-apps-title" data-i18n="quick_apps_title">ทางลัดเข้าสู่ระบบงาน</h2>
@@ -121,7 +111,6 @@
       <div class="quick-apps-grid" id="quickAppsGrid"></div>
     </aside>
     </div>
-
     <section class="youtube-section animate-fade-in" id="youtubeSection" aria-label="วิดีโอประชาสัมพันธ์">
       <div class="section-title-bar">
         <div class="section-title-group">
@@ -139,7 +128,6 @@
           </button>
         </div>
       </div>
-
       <div class="youtube-grid" id="youtubeGrid">
       </div>
     </section>
@@ -213,7 +201,6 @@
               </div>
             </div>
           </div>
-
           <div class="video-edit-slot-card">
             <div class="slot-badge">Slot 2</div>
             <div class="form-grid-2">
@@ -241,7 +228,6 @@
               </div>
             </div>
           </div>
-
           <div class="video-edit-slot-card">
             <div class="slot-badge">Slot 3</div>
             <div class="form-grid-2">
@@ -279,13 +265,11 @@
       </form>
     </div>
   </div>
-
   <footer class="footer">
     <div class="nav-container" style="height: auto; justify-content: center; flex-direction: column; gap: 0.35rem;">
       <p>&copy; 2027 Employee Portal — Internal Enterprise Solutions. All rights reserved.</p>
     </div>
   </footer>
-
   <div id="toast-container" class="toast-container"></div>
   <script src="js/config.js"></script>
   <script src="js/lang/th.js"></script>

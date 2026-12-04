@@ -88,8 +88,6 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
     }).join("");
-
-    // Render Dots
     if (carouselDots) {
       carouselDots.innerHTML = carouselSlides.map((_, idx) => `
         <button class="carousel-dot ${idx === 0 ? 'active' : ''}" data-index="${idx}" aria-label="สไลด์ที่ ${idx + 1}"></button>
@@ -115,7 +113,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     carouselTrack.style.transform = `translateX(-${carouselIndex * 100}%)`;
 
-    // Update dots
     if (carouselDots) {
       const dots = carouselDots.querySelectorAll(".carousel-dot");
       dots.forEach((dot, idx) => {
@@ -123,7 +120,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Update Counter
     if (carouselCounter) {
       carouselCounter.innerText = `${carouselIndex + 1} / ${carouselSlides.length}`;
     }
@@ -198,14 +194,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Pause autoplay on mouse hover (เฉพาะอุปกรณ์ที่มีเมาส์จริง; บนมือถือ mouseleave ไม่ยิง ทำให้สไลด์หยุดค้าง)
   const canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   if (carouselSection && canHover) {
     carouselSection.addEventListener("mouseenter", stopCarouselAutoPlay);
     carouselSection.addEventListener("mouseleave", startCarouselAutoPlay);
   }
 
-  // Touch Swipe Gesture for Mobile and Tablet (with vertical scroll intent detection)
   function setupCarouselTouch() {
     if (!carouselTrack || carouselTrack.dataset.touchBound === "1") return;
     carouselTrack.dataset.touchBound = "1";
@@ -230,18 +224,16 @@ document.addEventListener("DOMContentLoaded", () => {
     function handleSwipe() {
       const deltaX = touchEndX - touchStartX;
       const deltaY = touchEndY - touchStartY;
-      // Only trigger horizontal slide swipe when horizontal movement dominates vertical scroll
       if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
         if (deltaX < 0) {
-          nextSlide(); // Swiped left -> show next
+          nextSlide();
         } else {
-          prevSlide(); // Swiped right -> show prev
+          prevSlide();
         }
       }
     }
   }
 
-  // Keyboard Navigation
   document.addEventListener("keydown", (e) => {
     if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
     if (document.querySelector(".modal-backdrop.show")) return;
@@ -249,11 +241,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "ArrowRight") nextSlide();
   });
 
-
-  // ==============================================================================
-  // 2. NEWS LIST & FILTERING
-  // ==============================================================================
-  // เปิดข่าวตามลิงก์จากการแจ้งเตือน เช่น index.html?newsId=N123456
   function openNewsFromQuery() {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -447,7 +434,6 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
   }
 
-  // Search input with debounce
   let searchTimeout;
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {
@@ -460,7 +446,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Category Filter Events
   categoryFilters.forEach(btn => {
     btn.addEventListener("click", () => {
       categoryFilters.forEach(b => b.classList.remove("active"));
@@ -471,7 +456,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Popup Modal Handler
   function populateNewsDetailModal(item) {
     const itemTitle = pick(item, "title", "titleMy");
     const itemDetail = pick(item, "detail", "detailMy");
@@ -518,33 +502,25 @@ document.addEventListener("DOMContentLoaded", () => {
     Utils.openModal("newsDetailModal");
   };
 
-
-  // ==============================================================================
-  // 3. YOUTUBE VIDEO SECTION (แสดง 3 ช่อง)
-  // ==============================================================================
   const youtubeGrid = document.getElementById("youtubeGrid");
   const youtubeAdminActions = document.getElementById("youtubeAdminActions");
   const editVideosForm = document.getElementById("editVideosForm");
 
   async function loadYouTubeVideos() {
-    // 1. Try local storage cache first
     try {
       const cached = localStorage.getItem("emp_portal_youtube_videos");
       if (cached) {
         youtubeVideos = JSON.parse(cached);
       }
     } catch (e) {
-      // Ignore cache parse error
+
     }
 
-    // 2. Fallback to CONFIG default if no cache
     if (!youtubeVideos || youtubeVideos.length === 0) {
       youtubeVideos = CONFIG.YOUTUBE_VIDEOS || [];
     }
 
     renderYouTubeVideos();
-
-    // 3. Check Admin status to show quick edit button (Admin only)
     const user = Auth.getUser();
     if (user && user.isAdmin && youtubeAdminActions) {
       youtubeAdminActions.style.display = "block";
@@ -552,7 +528,6 @@ document.addEventListener("DOMContentLoaded", () => {
       youtubeAdminActions.style.display = "none";
     }
 
-    // 4. Try fetching latest videos from Google Sheet / API in background
     try {
       const res = await API.get("getVideos");
       if (res.success && Array.isArray(res.data) && res.data.length > 0) {
@@ -560,18 +535,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const changed = JSON.stringify(fresh) !== JSON.stringify(youtubeVideos);
         youtubeVideos = fresh;
         try { localStorage.setItem("emp_portal_youtube_videos", JSON.stringify(fresh)); } catch (e2) {}
-        // วาดใหม่เฉพาะเมื่อข้อมูลเปลี่ยน มิฉะนั้น iframe YouTube จะโหลดซ้ำ/กะพริบ
         if (changed) renderYouTubeVideos();
       }
     } catch (e) {
-      // Continue with current videos if offline
     }
   }
 
   function renderYouTubeVideos() {
     if (!youtubeGrid) return;
-
-    // Ensure we always have exactly 3 slots
     const slots = [];
     for (let i = 0; i < 3; i++) {
       slots.push(youtubeVideos[i] || (CONFIG.YOUTUBE_VIDEOS && CONFIG.YOUTUBE_VIDEOS[i]) || {
@@ -629,7 +600,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }).join("");
   }
 
-  // Admin Quick Video Edit Modal (Strict Admin Permission)
   window.openEditVideosModal = function() {
     if (!Auth.isAdmin()) {
       Utils.showToast(tr("yt_admin_only", "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขวิดีโอได้"), "warning");
@@ -731,8 +701,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderYouTubeVideos();
   });
-
-  // Load everything
   loadNews();
   loadYouTubeVideos();
 });

@@ -3765,7 +3765,6 @@ img, svg, video, canvas, iframe { max-width: 100%; }
   --font-heading: 'Prompt', 'Sarabun', sans-serif;
 }
 
-/* ---------- 2. Base ---------- */
 body {
   background: #f4f6f9;
   font-size: 16px;
@@ -3779,7 +3778,6 @@ h1, h2, h3, h4,
   font-family: var(--font-heading, 'Prompt', sans-serif);
 }
 
-/* ---------- 3. Navbar ---------- */
 .navbar {
   background: #ffffff;
   backdrop-filter: none;
@@ -3812,8 +3810,6 @@ h1, h2, h3, h4,
 
 .user-badge { box-shadow: none; border-color: var(--border-color); }
 .avatar { background: var(--navy, #0b2a5b); box-shadow: none; }
-
-/* ---------- 4. Page header ---------- */
 .page-header {
   padding-left: 1rem;
   border-left: 4px solid var(--sky, #1677e8);
@@ -3821,8 +3817,6 @@ h1, h2, h3, h4,
 .page-title { color: var(--navy, #0b2a5b); font-weight: 600; letter-spacing: 0; }
 .page-title svg { stroke: var(--sky, #1677e8); }
 .page-subtitle { color: var(--text-secondary); }
-
-/* ---------- 5. Cards & surfaces ---------- */
 .card,
 .filter-bar,
 .table-container,
@@ -3838,7 +3832,6 @@ h1, h2, h3, h4,
 }
 .card:hover { box-shadow: var(--shadow-md); border-color: var(--border-color); }
 
-/* ---------- 6. Buttons (สีฟ้าสด) ---------- */
 html:not([data-theme]) .btn-primary,
 html:not([data-theme]) .btn-carousel-read,
 html:not([data-theme]) .btn-pwa-nav {
@@ -3857,8 +3850,6 @@ html:not([data-theme]) .btn-pwa-nav:hover {
 }
 .btn-secondary { box-shadow: none; border-color: var(--border-color); }
 .btn-secondary:hover { background: var(--sky-soft, #e6f1fe); border-color: #b9d6fb; color: var(--navy, #0b2a5b); }
-
-/* ---------- 7. Filter bar / tabs ---------- */
 .filter-btn { background: #fff; border-color: var(--border-color); border-radius: 8px; }
 .filter-btn:hover { background: var(--sky-soft, #e6f1fe); border-color: #b9d6fb; color: var(--navy, #0b2a5b); }
 html:not([data-theme]) .filter-btn.active {
@@ -3867,7 +3858,6 @@ html:not([data-theme]) .filter-btn.active {
   box-shadow: none;
 }
 
-/* ---------- 8. Tags / Badges (ป้ายหมวดหมู่) ---------- */
 .badge {
   text-transform: none;
   letter-spacing: 0;
@@ -3881,8 +3871,6 @@ html:not([data-theme]) .filter-btn.active {
 .badge-warning   { background: #fff3dc; color: #8a5300; }
 .badge-danger    { background: #fde8e8; color: #a12020; }
 .badge-secondary { background: #eef1f6; color: #4a566c; }
-
-/* ---------- 9. News feed ---------- */
 .news-grid { gap: 1.5rem; }
 .news-card { border-radius: var(--radius-lg); }
 .news-card:hover {
@@ -3894,8 +3882,6 @@ html:not([data-theme]) .filter-btn.active {
 .news-card-title { color: var(--navy, #0b2a5b); font-weight: 600; font-size: 1.08rem; }
 .news-card-desc { color: var(--text-secondary); }
 .news-card-footer { border-top-color: var(--border-light); color: var(--sky, #1677e8); }
-
-/* ---------- 10. Quick Apps ---------- */
 .apps-grid { gap: 1.25rem; }
 .app-card { border-radius: var(--radius-lg); padding: 1.35rem; }
 .app-card:hover {
@@ -3918,8 +3904,6 @@ html:not([data-theme]) .app-card:hover .app-icon-box {
 .app-card-title { color: var(--navy, #0b2a5b); font-weight: 600; }
 .app-card-footer { border-top-color: var(--border-light); }
 .app-link-btn { color: var(--sky, #1677e8); }
-
-/* ---------- 11. Carousel ---------- */
 .carousel-viewport {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
@@ -3931,14 +3915,10 @@ html:not([data-theme]) .app-card:hover .app-icon-box {
 .carousel-slide-media-overlay { background: linear-gradient(90deg, rgba(255,255,255,0.35) 0%, transparent 18%); }
 .carousel-live-badge { border-radius: 8px; }
 .carousel-dot.active { background: var(--sky, #1677e8); box-shadow: none; }
-
-/* ---------- 12. YouTube ---------- */
 .youtube-card { border-radius: var(--radius-lg); }
 .youtube-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #b9d6fb; }
 .youtube-card-title { color: var(--navy, #0b2a5b); font-weight: 600; }
 .section-heading { color: var(--navy, #0b2a5b); font-weight: 600; letter-spacing: 0; }
-
-/* ---------- 13. Forms ---------- */
 .form-label { color: var(--navy, #0b2a5b); font-weight: 600; }
 .form-control { border-color: #d5dce7; border-radius: 8px; }
 .form-control:focus {
@@ -3946,7 +3926,6 @@ html:not([data-theme]) .app-card:hover .app-icon-box {
   box-shadow: 0 0 0 3px rgba(22, 119, 232, 0.18);
 }
 
-/* ---------- 14. Login ---------- */
 .login-page { background: #f4f6f9; }
 .login-page::before, .login-page::after { display: none; }
 .login-card { border: 1px solid var(--border-color); box-shadow: var(--shadow-lg); }
@@ -3955,8 +3934,6 @@ html:not([data-theme]) .app-card:hover .app-icon-box {
 .pin-digit { border-color: #d5dce7; background: #fff; color: var(--navy, #0b2a5b); }
 .pin-digit:focus { border-color: var(--sky, #1677e8); box-shadow: 0 0 0 3px rgba(22, 119, 232, 0.18); transform: none; }
 .pin-digit.filled { background: var(--sky-soft, #e6f1fe); border-color: var(--sky, #1677e8); }
-
-/* ---------- 15. Admin ---------- */
 .admin-sidebar { border-radius: var(--radius-lg); }
 .admin-nav-item { border-radius: 8px; }
 .admin-nav-item:hover { background: #f1f4f9; color: var(--navy, #0b2a5b); }
@@ -3971,13 +3948,10 @@ html:not([data-theme]) .admin-nav-item.active {
 .stat-icon.green  { background: #e5f6ee; }
 .stat-icon.orange { background: #fff3dc; }
 .stat-icon.purple { background: #eee9fb; color: #5b3fc4; }
-
 .table-header-actions { background: #fff; }
 .data-table th { background: #f4f6f9; color: var(--navy, #0b2a5b); font-weight: 600; }
 .data-table tr:hover td { background: #f8fafd; }
 html:not([data-theme]) .pagination-btn.active { background: var(--navy); border-color: var(--navy); }
-
-/* ---------- 16. Modal / Toast / Footer ---------- */
 .modal-backdrop { background: rgba(11, 42, 91, 0.45); }
 .modal-content { border-radius: var(--radius-lg); }
 .modal-header { background: #fff; }
@@ -3985,14 +3959,12 @@ html:not([data-theme]) .pagination-btn.active { background: var(--navy); border-
 .modal-footer { background: #f4f6f9; }
 .footer { background: #fff; color: var(--text-muted); }
 
-/* ---------- 17. Accessibility ---------- */
 :focus-visible {
   outline: 2px solid var(--sky, #1677e8);
   outline-offset: 2px;
 }
 .form-control:focus-visible, .pin-digit:focus-visible { outline: none; }
 
-/* ---------- 18. Responsive ---------- */
 @media (max-width: 768px) {
   .page-header { padding-left: 0.75rem; border-left-width: 3px; }
   .page-title { font-size: 1.35rem; }
@@ -4006,7 +3978,6 @@ html:not([data-theme]) .pagination-btn.active { background: var(--navy); border-
   .news-card:hover, .app-card:hover, .youtube-card:hover, .stat-card:hover { transform: none; }
 }
 
-/* ---------- 19. Home layout: News Feed + Quick Apps ---------- */
 .portal-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -4110,7 +4081,6 @@ html:not([data-theme]) .pagination-btn.active { background: var(--navy); border-
   .quick-app:hover { transform: none; }
 }
 
-/* ---------- 20. i18n Language Switcher, Bilingual Forms & Department Access ---------- */
 html[lang="my"] {
   --font-family: 'Noto Sans Myanmar', 'Sarabun', 'Prompt', sans-serif;
   --font-heading: 'Noto Sans Myanmar', 'Prompt', 'Sarabun', sans-serif;
