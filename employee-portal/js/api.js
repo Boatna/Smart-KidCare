@@ -60,12 +60,18 @@ const API = (function() {
     return { success: false, transient: true, message: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ (" + msg + ")" };
   }
 
-  const PUBLIC_READS = ["ping", "getNews", "getNewsById", "getVideos"];
+  const PUBLIC_READS = ["ping", "getNews", "getNewsById", "getVideos", "getPushConfig"];
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   async function publicGet(action, params) {
     try {
-      const query = new URLSearchParams(Object.assign({ action }, params)).toString();
+      const cleanParams = { action };
+      if (params && typeof params === "object") {
+        Object.keys(params).forEach((k) => {
+          if (params[k] !== undefined && params[k] !== null) cleanParams[k] = params[k];
+        });
+      }
+      const query = new URLSearchParams(cleanParams).toString();
       const response = await fetchWithTimeout(`${CONFIG.GAS_API_URL}?${query}`, {
         method: "GET",
         cache: "no-store",

@@ -25,6 +25,29 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${y}-${mm}-${dd}`;
   }
 
+  function setSelectValue(selectId, value, fallbackValue, aliasMap) {
+    const el = document.getElementById(selectId);
+    if (!el) return;
+    let raw = String(value || "").trim();
+    if (aliasMap && raw && aliasMap[raw.toLowerCase()]) {
+      raw = aliasMap[raw.toLowerCase()];
+    }
+    const target = raw || String(fallbackValue || "").trim();
+    const options = Array.from(el.options);
+    const matched = options.find(opt => opt.value.toLowerCase() === target.toLowerCase());
+    if (matched) {
+      el.value = matched.value;
+    } else if (raw) {
+      const customOpt = document.createElement("option");
+      customOpt.value = raw;
+      customOpt.textContent = raw;
+      el.appendChild(customOpt);
+      el.value = raw;
+    } else if (fallbackValue) {
+      el.value = fallbackValue;
+    }
+  }
+
   const navItems = document.querySelectorAll(".admin-nav-item");
   const tabPanes = document.querySelectorAll(".admin-tab-pane");
 
@@ -141,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <small style="color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;">${Utils.escapeHtml(primaryDetail)}</small>
           </td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(item.category || 'General')}</span></td>
-          <td>${Utils.formatDate(item.publishDate)}</td>
+          <td>${Utils.escapeHtml(Utils.formatDate(item.publishDate))}</td>
           <td>${statusBadge}</td>
           <td>
             <div class="table-actions">
@@ -188,7 +211,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (newsImageFileInput) newsImageFileInput.value = "";
     if (dropzonePrompt) dropzonePrompt.style.display = "flex";
     if (dropzonePreview) dropzonePreview.style.display = "none";
-    if (newsPreviewImg) newsPreviewImg.src = "";
+    if (newsPreviewImg) {
+      newsPreviewImg.onerror = null;
+      newsPreviewImg.src = "";
+    }
     if (newsImageDropzone) newsImageDropzone.classList.remove("dragover");
   }
 
@@ -208,7 +234,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const compressed = await Utils.compressImage(file, 1400, 0.82);
       selectedNewsImageFile = compressed;
 
-      if (newsPreviewImg) newsPreviewImg.src = compressed.dataUrl;
+      if (newsPreviewImg) {
+        newsPreviewImg.onerror = null;
+        newsPreviewImg.src = compressed.dataUrl;
+      }
       if (previewFileName) previewFileName.innerText = compressed.fileName;
       if (previewFileSize) {
         const kb = (compressed.size / 1024).toFixed(1);
@@ -315,11 +344,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("newsId").value = item.id;
     document.getElementById("newsTitle").value = item.title || "";
     document.getElementById("newsTitleMy").value = item.titleMy || "";
-    document.getElementById("newsCategory").value = item.category || "Announcement";
+    setSelectValue("newsCategory", item.category, "Announcement");
     document.getElementById("newsImageUrl").value = item.imageUrl || "";
     document.getElementById("newsUrl").value = item.url || "";
     document.getElementById("newsPublishDate").value = toDateInputValue(item.publishDate);
-    document.getElementById("newsStatus").value = item.status || "Active";
+    setSelectValue("newsStatus", item.status, "Active");
     document.getElementById("newsDetail").value = item.detail || "";
     document.getElementById("newsDetailMy").value = item.detailMy || "";
 
@@ -452,6 +481,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (res.success) {
         Utils.showToast(res.message, "success");
         loadAdminNews();
+        loadDashboardStats();
       } else {
         Utils.showToast(res.message || "เปลี่ยนสถานะไม่สำเร็จ", "danger");
       }
@@ -722,10 +752,10 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("appDescription").value = item.description || "";
     document.getElementById("appDescriptionMy").value = item.descriptionMy || "";
     document.getElementById("appUrl").value = item.url || "";
-    document.getElementById("appIcon").value = item.icon || "layout-grid";
-    document.getElementById("appCategory").value = item.category || "HR";
-    document.getElementById("appType").value = item.type || "Internal";
-    document.getElementById("appStatus").value = item.status || "Active";
+    setSelectValue("appIcon", item.icon, "layout-grid", { "grid": "layout-grid" });
+    setSelectValue("appCategory", item.category, "HR");
+    setSelectValue("appType", item.type, "Internal");
+    setSelectValue("appStatus", item.status, "Active");
 
     const allowed = Array.isArray(item.allowedDepartments) ? item.allowedDepartments : [];
     mergeDepartments(allowed);
@@ -978,7 +1008,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadAdminApps();
         loadDashboardStats();
       } else {
-        Utils.showToast(res.message, "danger");
+        Utils.showToast((res && res.message) || "ลบไม่สำเร็จ", "danger");
       }
     } catch (e) {
       Utils.showToast("เกิดข้อผิดพลาด", "danger");
@@ -991,6 +1021,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (res.success) {
         Utils.showToast(res.message, "success");
         loadAdminApps();
+        loadDashboardStats();
       } else {
         Utils.showToast(res.message || "เปลี่ยนสถานะไม่สำเร็จ", "danger");
       }
@@ -1105,7 +1136,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("userDepartment").value = user.department || "";
     document.getElementById("userPosition").value = user.position || "";
     document.getElementById("userPlant").value = user.plant || "";
-    document.getElementById("userStatus").value = user.status || "Active";
+    setSelectValue("userStatus", user.status, "Active");
     document.getElementById("pinFieldGroup").style.display = "none";
     document.getElementById("userPin").required = false;
     const adminCheck = document.getElementById("userIsAdmin");
@@ -1134,8 +1165,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (isCreate) {
         payload.pin = document.getElementById("userPin").value.trim();
-        if (payload.pin.length !== 4) {
-          Utils.showToast("PIN ต้องมีความยาว 4 หลัก", "warning");
+        if (!/^\d{4}$/.test(payload.pin)) {
+          Utils.showToast("PIN ต้องเป็นตัวเลข 4 หลักเท่านั้น", "warning");
           return;
         }
       }
@@ -1155,7 +1186,7 @@ document.addEventListener("DOMContentLoaded", () => {
           loadAdminUsers();
           loadDashboardStats();
         } else {
-          Utils.showToast(res.message, "danger");
+          Utils.showToast((res && res.message) || "บันทึกข้อมูลผู้ใช้งานไม่สำเร็จ", "danger");
         }
       } catch (err) {
         Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
@@ -1202,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", () => {
           Utils.closeModal("changePinModal");
           loadAdminUsers();
         } else {
-          Utils.showToast(res.message, "danger");
+          Utils.showToast((res && res.message) || "เปลี่ยน PIN ไม่สำเร็จ", "danger");
         }
       } catch (err) {
         Utils.showToast(tr("error_title", "เกิดข้อผิดพลาด"), "danger");
@@ -1283,7 +1314,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <td>${Utils.escapeHtml(req.employeeId)}<br><small>${Utils.escapeHtml(req.name)}</small></td>
           <td><strong>${Utils.escapeHtml(req.topic)}</strong></td>
           <td style="max-width: 250px;"><small>${Utils.escapeHtml(req.detail)}</small></td>
-          <td>${Utils.formatDateTime(req.createdDate)}</td>
+          <td>${Utils.escapeHtml(Utils.formatDateTime(req.createdDate))}</td>
           <td>${statusBadge}</td>
           <td>
             <select class="form-control" style="padding: 0.3rem 0.5rem; font-size: 0.8rem;" data-id="${Utils.escapeHtml(req.id)}" onchange="updateContactStatus(this.dataset.id, this.value)">
@@ -1384,7 +1415,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
-          <td>${Utils.formatDateTime(item.dateTime)}</td>
+          <td>${Utils.escapeHtml(Utils.formatDateTime(item.dateTime))}</td>
           <td><strong>${Utils.escapeHtml(item.employeeId)}</strong></td>
           <td>${Utils.escapeHtml(item.name || '-')}</td>
           <td><code>${Utils.escapeHtml(item.ip || '127.0.0.1')}</code></td>
@@ -1476,7 +1507,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const delay = Math.min(idx * 0.03, 0.25);
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
-          <td>${Utils.formatDateTime(item.dateTime)}</td>
+          <td>${Utils.escapeHtml(Utils.formatDateTime(item.dateTime))}</td>
           <td><strong>${Utils.escapeHtml(item.adminId)}</strong></td>
           <td><span class="badge badge-primary">${Utils.escapeHtml(item.action)}</span></td>
           <td>${Utils.escapeHtml(item.detail)}</td>
@@ -1559,7 +1590,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-      const res = await API.get("getVideos");
+      const res = await API.get("getVideos", { all: "true" });
       if (res.success && Array.isArray(res.data) && res.data.length > 0) {
         currentAdminVideos = res.data;
         localStorage.setItem("emp_portal_youtube_videos", JSON.stringify(res.data));
@@ -1624,6 +1655,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const saveBtn = document.querySelector(".admin-videos-save-btn");
+    const originalBtnHtml = saveBtn ? saveBtn.innerHTML : "";
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+    }
+
     try {
       const user = Auth.getUser();
       const currentAdminId = user ? user.employeeId : adminId;
@@ -1641,6 +1679,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (e) {
       Utils.showToast("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ ยังไม่ได้บันทึกข้อมูล", "danger");
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalBtnHtml;
+        saveBtn.textContent = tr("admin_videos_save", "💾 บันทึกการเปลี่ยนแปลง");
+      }
     }
   };
 
@@ -1706,6 +1750,192 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // ============================================================================
+  // ONESIGNAL PUSH CONFIGURATION & AUTO-ARCHIVE LOGS
+  // ============================================================================
+  let archiveTriggerEnabled = false;
+  let lastPushConfig = null;
+  let lastArchiveStatus = null;
+
+  async function loadSystemSettings() {
+    loadPushConfig();
+    loadArchiveStatus();
+  }
+
+  function renderPushConfigUI(res) {
+    if (!res) return;
+    const badge = document.getElementById("pushStatusBadge");
+    const keyHint = document.getElementById("pushApiKeyHint");
+    if (keyHint) keyHint.style.display = res.hasApiKey ? "block" : "none";
+    if (badge) {
+      if (res.configured) {
+        badge.className = "badge badge-success";
+        badge.innerText = tr("admin_push_status_ok", "เชื่อมต่อแล้ว");
+      } else {
+        badge.className = "badge badge-secondary";
+        badge.innerText = tr("admin_push_status_none", "ยังไม่ตั้งค่า");
+      }
+    }
+  }
+
+  async function loadPushConfig() {
+    try {
+      const res = await API.get("getPushConfig");
+      if (!res || !res.success) return;
+      lastPushConfig = res;
+
+      const appIdEl = document.getElementById("pushAppId");
+      const urlEl = document.getElementById("pushPortalUrl");
+      if (appIdEl && res.appId) appIdEl.value = res.appId;
+      if (urlEl) {
+        urlEl.value = res.portalUrl || window.location.href.replace(/\/admin\.html.*$/i, "/");
+      }
+      renderPushConfigUI(res);
+    } catch (e) {}
+  }
+
+  const pushConfigForm = document.getElementById("pushConfigForm");
+  if (pushConfigForm) {
+    pushConfigForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSavePushConfig");
+      const origHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner" style="width: 16px; height: 16px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+      }
+      try {
+        const res = await API.post("savePushConfig", {
+          appId: document.getElementById("pushAppId").value.trim(),
+          restApiKey: document.getElementById("pushRestApiKey").value.trim(),
+          portalUrl: document.getElementById("pushPortalUrl").value.trim(),
+          adminId
+        });
+        if (res && res.success) {
+          Utils.showToast(res.message || "บันทึกการตั้งค่า OneSignal สำเร็จ", "success");
+          document.getElementById("pushRestApiKey").value = "";
+          try { sessionStorage.removeItem("emp_onesignal_app_id"); } catch (err) {}
+          lastPushConfig = res;
+          renderPushConfigUI(res);
+        } else {
+          Utils.showToast((res && res.message) || "บันทึกการตั้งค่าไม่สำเร็จ", "danger");
+        }
+      } catch (err) {
+        Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          btn.textContent = tr("admin_push_save", "💾 บันทึกการตั้งค่า OneSignal");
+        }
+      }
+    });
+  }
+
+  window.runTestPush = async function() {
+    const btn = document.getElementById("btnTestPush");
+    if (btn) btn.disabled = true;
+    try {
+      const res = await API.post("testPushNotification", { adminId });
+      if (res && res.success) {
+        Utils.showToast(res.message || "ส่ง Push ทดสอบสำเร็จ", "success");
+      } else {
+        Utils.showToast((res && res.message) || "ส่ง Push ทดสอบไม่สำเร็จ", "danger");
+      }
+    } catch (e) {
+      Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  function renderArchiveStatusUI(res) {
+    if (!res) return;
+    archiveTriggerEnabled = Boolean(res.triggerEnabled);
+
+    const badge = document.getElementById("archiveTriggerBadge");
+    const btnToggle = document.getElementById("btnToggleArchiveTrigger");
+    const lastInfoEl = document.getElementById("archiveLastInfo");
+
+    if (badge) {
+      if (archiveTriggerEnabled) {
+        badge.className = "badge badge-success";
+        badge.innerText = tr("admin_archive_status_on", "เปิด Auto-Archive รายเดือนแล้ว");
+      } else {
+        badge.className = "badge badge-secondary";
+        badge.innerText = tr("admin_archive_status_off", "ยังไม่เปิด Auto-Archive");
+      }
+    }
+    if (btnToggle) {
+      btnToggle.className = archiveTriggerEnabled ? "btn btn-warning btn-sm" : "btn btn-primary btn-sm";
+      btnToggle.innerText = archiveTriggerEnabled
+        ? tr("admin_archive_disable", "⏸️ ปิด Auto-Archive รายเดือน")
+        : tr("admin_archive_enable", "⏰ เปิด Auto-Archive รายเดือน");
+    }
+    if (lastInfoEl) {
+      if (res.lastRun) {
+        lastInfoEl.style.display = "block";
+        lastInfoEl.innerText = `${res.lastRun} — ${res.lastSummary || ""}`;
+      } else {
+        lastInfoEl.style.display = "none";
+      }
+    }
+  }
+
+  async function loadArchiveStatus() {
+    try {
+      const res = await API.get("getArchiveStatus");
+      if (!res || !res.success) return;
+      lastArchiveStatus = res;
+      const retentionEl = document.getElementById("archiveRetentionSelect");
+      if (retentionEl && res.retentionMonths) {
+        setSelectValue("archiveRetentionSelect", String(res.retentionMonths), "6");
+      }
+      renderArchiveStatusUI(res);
+    } catch (e) {}
+  }
+
+  window.runArchiveNow = async function() {
+    const months = Number(document.getElementById("archiveRetentionSelect")?.value || 6);
+    if (!confirm(tr("admin_archive_confirm", `ย้าย LoginLog และ LogAdmin ที่เก่ากว่า ${months} เดือนไปเก็บในชีต Archive ใช่หรือไม่?`, { m: months }))) {
+      return;
+    }
+    const btn = document.getElementById("btnArchiveNow");
+    if (btn) btn.disabled = true;
+    try {
+      const res = await API.post("archiveLogsNow", { months, adminId });
+      if (res && res.success) {
+        Utils.showToast(res.message || "ย้าย Log เก่าเรียบร้อยแล้ว", "success");
+        loadArchiveStatus();
+      } else {
+        Utils.showToast((res && res.message) || "ไม่สามารถ Archive Log ได้", "danger");
+      }
+    } catch (e) {
+      Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.toggleArchiveTrigger = async function() {
+    const btn = document.getElementById("btnToggleArchiveTrigger");
+    const months = Number(document.getElementById("archiveRetentionSelect")?.value || 6);
+    if (btn) btn.disabled = true;
+    try {
+      const res = await API.post("toggleArchiveTrigger", { enable: !archiveTriggerEnabled, months, adminId });
+      if (res && res.success) {
+        Utils.showToast(res.message || "อัปเดตสถานะ Auto-Archive สำเร็จ", "success");
+        loadArchiveStatus();
+      } else {
+        Utils.showToast((res && res.message) || "ไม่สามารถตั้งค่า Trigger ได้", "danger");
+      }
+    } catch (e) {
+      Utils.showToast(tr("error_connect", "เกิดข้อผิดพลาดในการเชื่อมต่อ"), "danger");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
   window.addEventListener("langchange", () => {
     if (toggleImageUrlInput && imageUrlWrapper) {
       const isHidden = imageUrlWrapper.style.display === "none";
@@ -1721,8 +1951,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (adminLogsRaw.length > 0) renderAdminLogs();
     const matrixModal = document.getElementById("appDeptMatrixModal");
     if (matrixModal && matrixModal.classList.contains("show")) renderAppDeptMatrix();
+    if (lastPushConfig) renderPushConfigUI(lastPushConfig);
+    if (lastArchiveStatus) renderArchiveStatusUI(lastArchiveStatus);
   });
 
   // Initial Load
   loadDashboardStats();
+  loadSystemSettings();
 });

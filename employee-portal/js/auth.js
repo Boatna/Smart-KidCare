@@ -24,6 +24,11 @@ const Auth = (function() {
   
   function logout(reason) {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try {
+      if (typeof window !== "undefined" && window.OneSignal && typeof window.OneSignal.logout === "function") {
+        window.OneSignal.logout().catch(() => {});
+      }
+    } catch (e) {}
     if (reason === "expired") {
       try { sessionStorage.setItem("session_expired", "1"); } catch (e) {}
       window.location.replace("login.html");

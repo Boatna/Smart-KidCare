@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     appsGrid.innerHTML = filtered.map((app, index) => {
-      const isExternal = app.type === "External" || (app.url && app.url.startsWith("http"));
+      const isExternal = String(app.type || "").trim().toLowerCase() === "external" || (app.url && /^https?:/i.test(app.url));
       const targetAttr = isExternal ? 'target="_blank" rel="noopener noreferrer"' : '';
       const catBadge = getCategoryBadgeClass(app.category);
       const iconSvg = getAppIconSvg(app.icon || app.category);

@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     grid.innerHTML = list.slice(0, MAX_ITEMS).map((app) => {
-      const isExternal = app.type === "External" || (app.url && /^https?:/i.test(app.url));
+      const isExternal = String(app.type || "").trim().toLowerCase() === "external" || (app.url && /^https?:/i.test(app.url));
       const target = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
       const name = pick(app, "appName", "appNameMy");
       const desc = pick(app, "description", "descriptionMy");

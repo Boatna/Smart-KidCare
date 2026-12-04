@@ -21,6 +21,11 @@ const PWA = (function () {
 
   let deferredPrompt = null;
   let activePrompt = null;
+  let lastNewsCheckAt = 0;
+  let oneSignalAppId = "";
+  let oneSignalReady = false;
+  const NEWS_CHECK_COOLDOWN_MS = 60 * 1000;
+  const ONESIGNAL_APP_ID_CACHE_KEY = "emp_onesignal_app_id";
 
   function tr(key, fallback, vars) {
     return (typeof I18n !== "undefined") ? I18n.t(key, vars) : fallback;
@@ -68,14 +73,99 @@ const PWA = (function () {
 
   function init() {
     registerServiceWorker();
+    initOneSignal();
     injectInstallMenuItem();
     setupNotificationButton();
     updateInstallEntryPoints();
     scheduleEvaluate();
     startNewsWatcher();
+    if (isLoggedIn() && getNotificationPermission() === "granted") {
+      try {
+        const syncedKey = "pwa_push_synced_" + ((Auth.getUser() || {}).employeeId || "");
+        if (!sessionStorage.getItem(syncedKey)) {
+          sessionStorage.setItem(syncedKey, "1");
+          subscribeUserToPush();
+        }
+      } catch (e) {}
+    }
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") scheduleEvaluate();
+    });
+  }
+
+  async function resolveOneSignalAppId() {
+    if (typeof CONFIG !== "undefined" && CONFIG.ONESIGNAL_APP_ID && CONFIG.ONESIGNAL_APP_ID.trim()) {
+      return CONFIG.ONESIGNAL_APP_ID.trim();
+    }
+    try {
+      const cached = sessionStorage.getItem(ONESIGNAL_APP_ID_CACHE_KEY);
+      if (cached) return cached;
+    } catch (e) {}
+    if (typeof API !== "undefined" && API.get) {
+      try {
+        const res = await API.get("getPushConfig");
+        if (res && res.success && res.configured && res.appId) {
+          try { sessionStorage.setItem(ONESIGNAL_APP_ID_CACHE_KEY, res.appId); } catch (e) {}
+          return res.appId;
+        }
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  function loadOneSignalScript() {
+    return new Promise((resolve) => {
+      if (window.__oneSignalSdkLoaded) return resolve(true);
+      const existing = document.querySelector('script[src*="OneSignalSDK.page.js"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(true));
+        existing.addEventListener("error", () => resolve(false));
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      s.defer = true;
+      s.onload = () => { window.__oneSignalSdkLoaded = true; resolve(true); };
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
+  async function initOneSignal() {
+    if (isInAppBrowser || !("serviceWorker" in navigator)) return;
+    const appId = await resolveOneSignalAppId();
+    if (!appId) return;
+    oneSignalAppId = appId;
+
+    const loaded = await loadOneSignalScript();
+    if (!loaded) return;
+
+    const basePath = new URL("./", window.location.href).pathname;
+    const swPath = (basePath + "OneSignalSDKWorker.js").replace(/^\/+/, "");
+    const swScope = basePath + "push/onesignal/";
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: appId,
+          serviceWorkerPath: swPath,
+          serviceWorkerParam: { scope: swScope }
+        });
+        oneSignalReady = true;
+        if (isLoggedIn()) {
+          const user = (typeof Auth !== "undefined" && Auth.getUser()) || null;
+          if (user && user.employeeId && typeof OneSignal.login === "function") {
+            OneSignal.login(String(user.employeeId)).catch(() => {});
+          }
+          if (getNotificationPermission() === "granted") {
+            subscribeUserToPush();
+          }
+        }
+      } catch (err) {
+        console.warn("[PWA] OneSignal init note:", err && err.message ? err.message : err);
+      }
     });
   }
 
@@ -399,7 +489,20 @@ const PWA = (function () {
     }
 
     try {
-      const permission = await Notification.requestPermission();
+      let permission = "default";
+      if (oneSignalReady && window.OneSignal && window.OneSignal.Notifications) {
+        await window.OneSignal.Notifications.requestPermission();
+        permission = Notification.permission;
+        if (permission === "granted" && window.OneSignal.User && window.OneSignal.User.PushSubscription) {
+          try { await window.OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+          const user = (typeof Auth !== "undefined" && Auth.getUser()) || null;
+          if (user && user.employeeId && typeof window.OneSignal.login === "function") {
+            try { await window.OneSignal.login(String(user.employeeId)); } catch (e) {}
+          }
+        }
+      } else {
+        permission = await Notification.requestPermission();
+      }
       updateNotificationButtonUI(permission);
 
       if (permission === "granted") {
@@ -451,10 +554,16 @@ const PWA = (function () {
 
       if (typeof API !== "undefined" && API.savePushToken) {
         const user = (typeof Auth !== "undefined" && Auth.getUser()) || {};
+        const oneSignalSubId = (oneSignalReady && window.OneSignal && window.OneSignal.User && window.OneSignal.User.PushSubscription)
+          ? (window.OneSignal.User.PushSubscription.id || "")
+          : "";
+        const subPayload = subscription
+          ? JSON.stringify(subscription)
+          : (oneSignalSubId ? ("ONESIGNAL:" + oneSignalSubId) : "DEVICE_ALLOWED");
         API.savePushToken({
           empId: user.employeeId || "GUEST",
           name: user.name || "Anonymous",
-          subscription: subscription ? JSON.stringify(subscription) : "DEVICE_ALLOWED",
+          subscription: subPayload,
           userAgent: navigator.userAgent
         });
       }
@@ -537,14 +646,17 @@ const PWA = (function () {
 
     if (document.visibilityState === "visible") {
       toast(single ? title + ": " + pickTitle(fresh[0]) : title, "info", 6000);
-    } else {
+    } else if (!oneSignalReady) {
       showSystemNotification(title, body, url, "emp-portal-news");
     }
   }
 
-  async function checkNewNewsAndNotify() {
+  async function checkNewNewsAndNotify(force = false) {
     if (!isNotificationSupported() || Notification.permission !== "granted") return;
     if (typeof API === "undefined") return;
+    const now = Date.now();
+    if (!force && (now - lastNewsCheckAt) < NEWS_CHECK_COOLDOWN_MS) return;
+    lastNewsCheckAt = now;
 
     try {
       const res = await API.get("getNews");
@@ -568,11 +680,12 @@ const PWA = (function () {
   }
 
   function startNewsWatcher() {
-    checkNewNewsAndNotify();
+    if (isLoginPage) return;
+    setTimeout(() => checkNewNewsAndNotify(), 2500);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") checkNewNewsAndNotify();
     });
-    setInterval(checkNewNewsAndNotify, NEWS_POLL_MS);
+    setInterval(() => checkNewNewsAndNotify(true), NEWS_POLL_MS);
   }
 
   setupInstallListeners();

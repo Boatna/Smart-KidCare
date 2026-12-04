@@ -124,3 +124,16 @@
 - ถ้าพนักงานใส่ PIN ผิดครบ 5 ครั้งจะถูกล็อก 15 นาที Admin กดปุ่ม 🔓 ในหน้า "จัดการผู้ใช้" เพื่อปลดล็อกได้ทันที
   (การเปลี่ยน PIN โดย Admin จะปลดล็อกให้อัตโนมัติ)
 - หน้า "แจ้งปัญหา" ต้อง Login ก่อนจึงจะส่งได้ และจำกัด 5 ครั้งต่อ 10 นาทีต่อพนักงาน
+
+---
+
+## การตั้งค่า OneSignal Web Push & Auto-Archive Log
+
+1. **OneSignal Push Notification (แจ้งเตือนข่าวใหม่แม้ปิดเว็บอยู่):**
+   - สมัครและสร้าง Web App บน OneSignal (Web Push -> Typical Site / Custom Code)
+   - เข้าหน้า Admin Panel > แท็บ **ภาพรวม** > ส่วน **ตั้งค่า Push Notification (OneSignal)** เพื่อกรอก `OneSignal App ID`, `OneSignal REST API Key` และ `Portal URL` (หรือตั้งค่า Script Properties `ONESIGNAL_APP_ID`, `ONESIGNAL_REST_API_KEY`, `PORTAL_URL` ใน Apps Script)
+   - กด **ทดสอบส่ง Push** เพื่อยืนยันการเชื่อมต่อ และเปิดแจ้งเตือนผ่านไอคอนกระดิ่ง 🔔 บนหน้าพอร์ทัล
+2. **Auto-Archive Log เก่า (`LoginLog` และ `LogAdmin`):**
+   - เข้าหน้า Admin Panel > แท็บ **ภาพรวม** > ส่วน **Auto-Archive Log เก่า** เพื่อเลือกอายุข้อมูล (`6` หรือ `12` เดือน) แล้วกด **เปิด Auto-Archive รายเดือน** (ระบบจะสร้าง Time-driven Trigger รันทุกวันที่ 1 เวลา 02:00 น. ย้ายแถวเก่าไปชีต `LoginLog_Archive` / `LogAdmin_Archive`)
+   - *(หากระบบแจ้งเรื่องสิทธิ์ Trigger ให้เปิด Apps Script Editor เลือกฟังก์ชัน `setupMonthlyLogArchiveTrigger` แล้วกด Run หนึ่งครั้ง)*
+   - *(ทางเลือก)* หากต้องการย้าย Log เก่าไปยังไฟล์ Spreadsheet แยกต่างหาก สามารถตั้ง Script Property ชื่อ `ARCHIVE_SPREADSHEET_ID` เป็น ID ของไฟล์ปลายทางได้

@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
               ${isTodayItem ? `<span class="badge badge-today">${Utils.escapeHtml(tr("news_carousel_today", "🔥 ข่าววันนี้"))}</span>` : ''}
               <span class="carousel-date">
                 ${Utils.getIcon('calendar')}
-                <span>${Utils.formatDate(item.publishDate)}</span>
+                <span>${Utils.escapeHtml(Utils.formatDate(item.publishDate))}</span>
               </span>
             </div>
             <h2 class="carousel-slide-title">${Utils.escapeHtml(itemTitle)}</h2>
@@ -102,6 +102,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       });
     }
+
+    const multiSlide = carouselSlides.length > 1;
+    const controlsWrap = document.querySelector(".carousel-controls");
+    if (controlsWrap) controlsWrap.style.display = multiSlide ? "flex" : "none";
+    if (carouselFloatPrev) carouselFloatPrev.style.display = multiSlide ? "" : "none";
+    if (carouselFloatNext) carouselFloatNext.style.display = multiSlide ? "" : "none";
+    if (carouselDots) carouselDots.style.display = multiSlide ? "flex" : "none";
 
     updateSlidePosition();
     startCarouselAutoPlay();
@@ -394,7 +401,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="news-card-body">
             <div class="news-card-date">
               ${Utils.getIcon('calendar')}
-              <span>${Utils.formatDate(item.publishDate)}</span>
+              <span>${Utils.escapeHtml(Utils.formatDate(item.publishDate))}</span>
             </div>
             <h3 class="news-card-title">${Utils.escapeHtml(itemTitle)}</h3>
             <p class="news-card-desc">${Utils.escapeHtml(itemDetail)}</p>
@@ -640,7 +647,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       const saveBtn = document.getElementById("btnSaveVideos");
-      if (saveBtn) saveBtn.disabled = true;
+      const originalSaveHtml = saveBtn ? saveBtn.innerHTML : "";
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<span class="spinner" style="width: 18px; height: 18px; border-width: 2px;"></span> ${Utils.escapeHtml(tr("admin_saving", "กำลังบันทึกข้อมูล..."))}`;
+      }
 
       const newVideos = [1, 2, 3].map((slot) => {
         const prev = youtubeVideos[slot - 1] || {};
@@ -662,7 +673,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const badIdx = newVideos.findIndex(v => !Utils.extractYouTubeId(v.url));
       if (badIdx !== -1) {
         Utils.showToast(tr("yt_bad_url", `ลิงก์ YouTube ช่องที่ ${badIdx + 1} ไม่ถูกต้อง`, { n: badIdx + 1 }), "warning");
-        if (saveBtn) saveBtn.disabled = false;
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = originalSaveHtml;
+          if (typeof I18n !== "undefined") I18n.apply(saveBtn);
+        }
         return;
       }
 
@@ -683,9 +698,13 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } catch (err) {
         Utils.showToast(tr("error_connect", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ ยังไม่ได้บันทึกข้อมูล"), "danger");
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = originalSaveHtml;
+          if (typeof I18n !== "undefined") I18n.apply(saveBtn);
+        }
       }
-
-      if (saveBtn) saveBtn.disabled = false;
     });
   }
 

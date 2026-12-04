@@ -33,6 +33,12 @@ const LOCKOUT_SECONDS = 900;                // ล็อก 15 นาที
 const CONTACT_STATUSES = ["Open", "In Progress", "Closed"];
 const NEWS_CACHE_KEY = "news_active_v2";    // แคชรายการข่าว Active (ลดการอ่านชีตซ้ำๆ จาก polling)
 const NEWS_CACHE_SEC = 300;                 // แคช 5 นาที
+const VIDEOS_CACHE_KEY = "videos_active_v1";
+const VIDEOS_CACHE_SEC = 300;
+const APPS_CACHE_KEY = "apps_active_raw_v1";
+const APPS_CACHE_SEC = 300;
+const DEFAULT_LOG_RETENTION_MONTHS = 6;
+const ARCHIVE_TRIGGER_FN = "runMonthlyLogArchive";
 const CONTACT_RATE_MAX = 5;                 // ส่งเรื่องแจ้งปัญหาได้กี่ครั้ง
 const CONTACT_RATE_WINDOW_SEC = 600;        // ภายในกี่วินาที (10 นาที)
 const DEFAULT_VIDEOS = [
@@ -54,7 +60,16 @@ function nowString_() {
 
 function dateValue_(s) {
   if (!s) return 0;
-  const t = new Date(String(s).replace(" ", "T")).getTime();
+  if (s instanceof Date) return isNaN(s.getTime()) ? 0 : s.getTime();
+  const str = String(s).trim();
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (m) {
+    return new Date(
+      Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+      Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)
+    ).getTime();
+  }
+  const t = new Date(str.replace(" ", "T")).getTime();
   return isNaN(t) ? 0 : t;
 }
 
@@ -68,8 +83,17 @@ function getSessionSecret_() {
   const props = PropertiesService.getScriptProperties();
   let secret = props.getProperty("SESSION_SECRET");
   if (!secret) {
-    secret = Utilities.getUuid() + Utilities.getUuid();
-    props.setProperty("SESSION_SECRET", secret);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      secret = props.getProperty("SESSION_SECRET");
+      if (!secret) {
+        secret = Utilities.getUuid() + Utilities.getUuid();
+        props.setProperty("SESSION_SECRET", secret);
+      }
+    } finally {
+      lock.releaseLock();
+    }
   }
   return secret;
 }
@@ -81,8 +105,17 @@ function getPinPepper_() {
   const props = PropertiesService.getScriptProperties();
   let pepper = props.getProperty("PIN_PEPPER");
   if (!pepper) {
-    pepper = Utilities.getUuid() + Utilities.getUuid();
-    props.setProperty("PIN_PEPPER", pepper);
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      pepper = props.getProperty("PIN_PEPPER");
+      if (!pepper) {
+        pepper = Utilities.getUuid() + Utilities.getUuid();
+        props.setProperty("PIN_PEPPER", pepper);
+      }
+    } finally {
+      lock.releaseLock();
+    }
   }
   return pepper;
 }
@@ -157,6 +190,14 @@ function clearNewsCache_() {
   try { CacheService.getScriptCache().remove(NEWS_CACHE_KEY); } catch (e) {}
 }
 
+function clearVideosCache_() {
+  try { CacheService.getScriptCache().remove(VIDEOS_CACHE_KEY); } catch (e) {}
+}
+
+function clearAppsCache_() {
+  try { CacheService.getScriptCache().remove(APPS_CACHE_KEY); } catch (e) {}
+}
+
 function signSession_(employeeId) {
   const body = Utilities.base64EncodeWebSafe(employeeId + "|" + (Date.now() + SESSION_TTL_MS));
   const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, getSessionSecret_()));
@@ -188,8 +229,16 @@ function userCacheKey_(employeeId) {
   return "uactive_" + normIdForHash_(employeeId).replace(/[^a-z0-9]/g, "").slice(0, 40);
 }
 
+function userDeptCacheKey_(employeeId) {
+  return "udept_" + normIdForHash_(employeeId).replace(/[^a-z0-9]/g, "").slice(0, 40);
+}
+
 function clearUserActiveCache_(employeeId) {
-  try { CacheService.getScriptCache().remove(userCacheKey_(employeeId)); } catch (e) {}
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove(userCacheKey_(employeeId));
+    cache.remove(userDeptCacheKey_(employeeId));
+  } catch (e) {}
 }
 
 // ตรวจว่าบัญชียัง Active อยู่ (แคช 2 นาที) เพื่อให้การ "ปิดการใช้งาน" มีผลกับ Token ที่ออกไปแล้วด้วย
@@ -431,6 +480,16 @@ function findPinColumn_(headers) {
   return findHeaderIndex_(headers, ["PIN", "Password", "Passcode", "PIN Code", "รหัสผ่าน", "รหัส PIN"]);
 }
 
+// เลือกคอลัมน์สำรองเมื่อหา header ไม่เจอ โดยไม่ให้ชนกับคอลัมน์อื่นที่จับคู่ได้แล้วหรือมีชื่อ header ที่รู้จัก
+function safeFallbackCol_(headers, foundIdx, defaultIdx, claimedIndices) {
+  if (foundIdx !== -1) return foundIdx;
+  if (defaultIdx < 0 || defaultIdx >= headers.length) return -1;
+  if (claimedIndices && claimedIndices.indexOf(defaultIdx) !== -1) return -1;
+  const h = String(headers[defaultIdx] || "").trim();
+  if (h && HEADER_ALIASES[h] !== undefined) return -1;
+  return defaultIdx;
+}
+
 function getHeaderValues_(sheet) {
   if (!sheet || sheet.getLastRow() === 0) return [];
   const lastCol = Math.max(sheet.getLastColumn(), 1);
@@ -510,6 +569,10 @@ function migrateDatabaseSchema() {
     }
   }
 
+  clearNewsCache_();
+  clearVideosCache_();
+  clearAppsCache_();
+
   return { success: true, message: "Schema migration complete: " + messages.join(", ") };
 }
 
@@ -552,7 +615,8 @@ function getSchemaInfo() {
 // รายการคำสั่ง "อ่านข้อมูล" ทั้งหมด — เรียกได้ทั้งแบบ GET (ไม่มี token) และ POST (แนบ token ใน body)
 // การส่ง token ผ่าน POST ทำให้ token ไม่ไปปรากฏใน URL / ประวัติเบราว์เซอร์ / Log ของเซิร์ฟเวอร์
 const READ_ACTIONS = ["ping", "getNews", "getNewsById", "getApps", "getUsers", "getAdmins", "checkAdmin",
-  "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getVideos", "getSchemaInfo", "getDepartments"];
+  "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getVideos", "getSchemaInfo", "getDepartments",
+  "getPushConfig", "getArchiveStatus"];
 
 function handleRead_(action, params, token) {
   params = params || {};
@@ -560,7 +624,8 @@ function handleRead_(action, params, token) {
   if (wantsAll) params.all = "true";
 
   // ---- Authorization ----
-  const ADMIN_ONLY = ["getUsers", "getAdmins", "checkAdmin", "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getSchemaInfo", "getDepartments"];
+  const ADMIN_ONLY = ["getUsers", "getAdmins", "checkAdmin", "getContactRequests", "getLoginLogs", "getAdminLogs",
+    "getDashboardStats", "getSchemaInfo", "getDepartments", "getArchiveStatus"];
   const ALL_FLAG_ACTIONS = ["getNews", "getApps", "getVideos"];
 
   let sessionEmployeeId = "";
@@ -590,6 +655,8 @@ function handleRead_(action, params, token) {
     case "getVideos": return getVideosData(params);
     case "getSchemaInfo": return getSchemaInfo();
     case "getDepartments": return getDepartmentsData();
+    case "getPushConfig": return getPushConfigData();
+    case "getArchiveStatus": return getArchiveStatusData();
     default: return { success: false, message: "Unknown GET action: " + action };
   }
 }
@@ -684,6 +751,10 @@ function dispatchPost_(action, payload) {
     case "updateContactStatus": return handleUpdateContactStatus(payload);
     case "updateVideos": return handleUpdateVideos(payload);
     case "uploadNewsImage": return handleUploadNewsImage(payload);
+    case "savePushConfig": return handleSavePushConfig(payload);
+    case "testPushNotification": return handleTestPushNotification(payload);
+    case "archiveLogsNow": return handleArchiveLogsNow(payload);
+    case "toggleArchiveTrigger": return handleToggleArchiveTrigger(payload);
     case "ensureSheets": return ensureAllSheets();
     case "setupDatabase":
       if (PropertiesService.getScriptProperties().getProperty("ALLOW_SEED") !== "true") {
@@ -743,13 +814,21 @@ function handleLogin(payload) {
   }
 
   const headers = usersData[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const nameCol = headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1;
-  const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
-  const posCol = headers.indexOf("position") !== -1 ? headers.indexOf("position") : 3;
-  const plantCol = headers.indexOf("plant") !== -1 ? headers.indexOf("plant") : 4;
   const pinCol = findPinColumn_(headers);
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : -1;
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawNameCol = headers.indexOf("name");
+  const rawDeptCol = headers.indexOf("department");
+  const rawPosCol = headers.indexOf("position");
+  const rawPlantCol = headers.indexOf("plant");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const deptCol = safeFallbackCol_(headers, rawDeptCol, 2, claimed);
+  const posCol = safeFallbackCol_(headers, rawPosCol, 3, claimed);
+  const plantCol = safeFallbackCol_(headers, rawPlantCol, 4, claimed);
+  const statusCol = rawStatusCol;
 
   if (pinCol === -1) {
     return {
@@ -773,7 +852,7 @@ function handleLogin(payload) {
     if (!empMatches) continue;
 
     employeeFound = true;
-    if (employeeName === "Unknown") employeeName = row[nameCol] || "Unknown";
+    if (employeeName === "Unknown") employeeName = (nameCol !== -1 ? row[nameCol] : "") || "Unknown";
 
     let pinMatches = false;
     let needsHashUpgrade = false;
@@ -794,7 +873,7 @@ function handleLogin(payload) {
     if (pinMatches) {
       matchedUser = {
         employeeId: rowEmpId,
-        name: row[nameCol] || "",
+        name: nameCol !== -1 ? (row[nameCol] || "") : "",
         department: deptCol !== -1 ? (row[deptCol] || "") : "",
         position: posCol !== -1 ? (row[posCol] || "") : "",
         plant: plantCol !== -1 ? (row[plantCol] || "") : "",
@@ -853,15 +932,19 @@ function checkAdminStatus(employeeId) {
   if (adminData.length <= 1) return { isAdmin: false, role: "Employee" };
 
   const headers = adminData[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const roleCol = headers.indexOf("role") !== -1 ? headers.indexOf("role") : 2;
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 3;
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawRoleCol = headers.indexOf("role");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [rawEmpIdCol, rawRoleCol, rawStatusCol].filter(c => c !== -1);
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const roleCol = safeFallbackCol_(headers, rawRoleCol, 2, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 3, claimed);
 
   for (let i = 1; i < adminData.length; i++) {
     const row = adminData[i];
-    const rowEmpId = cleanId(row[empIdCol]);
-    const role = row[roleCol] || "Admin";
-    const status = String(row[statusCol] || "active").trim().toLowerCase();
+    const rowEmpId = empIdCol !== -1 ? cleanId(row[empIdCol]) : "";
+    const role = roleCol !== -1 ? (row[roleCol] || "Admin") : "Admin";
+    const status = statusCol !== -1 ? String(row[statusCol] || "active").trim().toLowerCase() : "active";
 
     const idMatches = (rowEmpId.toLowerCase() === targetId.toLowerCase()) ||
       (/^\d+$/.test(rowEmpId) && /^\d+$/.test(targetId) && rowEmpId.replace(/^0+/, "") === targetId.replace(/^0+/, ""));
@@ -928,22 +1011,23 @@ function getNewsDataUncached_(params) {
   const titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
   const detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
-  const resolvedIdCol = idCol !== -1 ? idCol : 0;
-  const resolvedTitleCol = titleCol !== -1 ? titleCol : 1;
-  const resolvedDetailCol = detailCol !== -1 ? detailCol : 2;
-  const resolvedUrlCol = urlCol !== -1 ? urlCol : 3;
-  const resolvedImgCol = imgCol !== -1 ? imgCol : 4;
-  const resolvedCatCol = catCol !== -1 ? catCol : 5;
-  const resolvedStatusCol = statusCol !== -1 ? statusCol : 6;
-  const resolvedDateCol = dateCol !== -1 ? dateCol : 7;
+  const claimed = [idCol, titleCol, detailCol, urlCol, imgCol, catCol, statusCol, dateCol, titleMyCol, detailMyCol].filter(c => c !== -1);
+  const resolvedIdCol = safeFallbackCol_(headers, idCol, 0, claimed);
+  const resolvedTitleCol = safeFallbackCol_(headers, titleCol, 1, claimed);
+  const resolvedDetailCol = safeFallbackCol_(headers, detailCol, 2, claimed);
+  const resolvedUrlCol = safeFallbackCol_(headers, urlCol, 3, claimed);
+  const resolvedImgCol = safeFallbackCol_(headers, imgCol, 4, claimed);
+  const resolvedCatCol = safeFallbackCol_(headers, catCol, 5, claimed);
+  const resolvedStatusCol = safeFallbackCol_(headers, statusCol, 6, claimed);
+  const resolvedDateCol = safeFallbackCol_(headers, dateCol, 7, claimed);
 
   const list = [];
   const onlyActive = params && params.all === "true" ? false : true;
 
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const id = String(row[resolvedIdCol] || "").trim();
-    const title = String(row[resolvedTitleCol] || "").trim();
+    const id = resolvedIdCol !== -1 ? String(row[resolvedIdCol] || "").trim() : "";
+    const title = resolvedTitleCol !== -1 ? String(row[resolvedTitleCol] || "").trim() : "";
     if (!id && !title) continue;
 
     const status = resolvedStatusCol !== -1 ? String(row[resolvedStatusCol] || "Active").trim() : "Active";
@@ -956,10 +1040,10 @@ function getNewsDataUncached_(params) {
       id: id,
       title: title,
       titleMy: titleMyCol !== -1 ? String(row[titleMyCol] || "") : "",
-      detail: String(row[resolvedDetailCol] || ""),
+      detail: resolvedDetailCol !== -1 ? String(row[resolvedDetailCol] || "") : "",
       detailMy: detailMyCol !== -1 ? String(row[detailMyCol] || "") : "",
-      imageUrl: String(row[resolvedImgCol] || ""),
-      category: String(row[resolvedCatCol] || "General"),
+      imageUrl: resolvedImgCol !== -1 ? String(row[resolvedImgCol] || "") : "",
+      category: resolvedCatCol !== -1 ? String(row[resolvedCatCol] || "General") : "General",
       publishDate: resolvedDateCol !== -1 ? formatDateString(row[resolvedDateCol]) : "",
       status: status || "Active",
       url: resolvedUrlCol !== -1 ? String(row[resolvedUrlCol] || "") : ""
@@ -991,33 +1075,37 @@ function getNewsByIdData(id) {
   const titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
   const detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
-  const resolvedIdCol = idCol !== -1 ? idCol : 0;
-  const resolvedTitleCol = titleCol !== -1 ? titleCol : 1;
-  const resolvedDetailCol = detailCol !== -1 ? detailCol : 2;
-  const resolvedUrlCol = urlCol !== -1 ? urlCol : 3;
-  const resolvedImgCol = imgCol !== -1 ? imgCol : 4;
-  const resolvedCatCol = catCol !== -1 ? catCol : 5;
-  const resolvedStatusCol = statusCol !== -1 ? statusCol : 6;
-  const resolvedDateCol = dateCol !== -1 ? dateCol : 7;
+  const claimedById = [idCol, titleCol, detailCol, urlCol, imgCol, catCol, statusCol, dateCol, titleMyCol, detailMyCol].filter(c => c !== -1);
+  const resolvedIdCol = safeFallbackCol_(headers, idCol, 0, claimedById);
+  const resolvedTitleCol = safeFallbackCol_(headers, titleCol, 1, claimedById);
+  const resolvedDetailCol = safeFallbackCol_(headers, detailCol, 2, claimedById);
+  const resolvedUrlCol = safeFallbackCol_(headers, urlCol, 3, claimedById);
+  const resolvedImgCol = safeFallbackCol_(headers, imgCol, 4, claimedById);
+  const resolvedCatCol = safeFallbackCol_(headers, catCol, 5, claimedById);
+  const resolvedStatusCol = safeFallbackCol_(headers, statusCol, 6, claimedById);
+  const resolvedDateCol = safeFallbackCol_(headers, dateCol, 7, claimedById);
+
+  if (resolvedIdCol === -1) return { success: false, message: "News not found" };
 
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     if (String(row[resolvedIdCol]).trim() === String(id).trim()) {
-      if (String(row[resolvedStatusCol] || "Active").trim().toLowerCase() !== "active") {
+      const status = resolvedStatusCol !== -1 ? String(row[resolvedStatusCol] || "Active").trim() : "Active";
+      if (status.toLowerCase() !== "active") {
         return { success: false, message: "News not found" };
       }
       return {
         success: true,
         data: {
-          id: row[resolvedIdCol],
-          title: String(row[resolvedTitleCol] || ""),
+          id: String(row[resolvedIdCol] || "").trim(),
+          title: resolvedTitleCol !== -1 ? String(row[resolvedTitleCol] || "") : "",
           titleMy: titleMyCol !== -1 ? String(row[titleMyCol] || "") : "",
-          detail: String(row[resolvedDetailCol] || ""),
+          detail: resolvedDetailCol !== -1 ? String(row[resolvedDetailCol] || "") : "",
           detailMy: detailMyCol !== -1 ? String(row[detailMyCol] || "") : "",
-          imageUrl: String(row[resolvedImgCol] || ""),
-          category: String(row[resolvedCatCol] || "General"),
+          imageUrl: resolvedImgCol !== -1 ? String(row[resolvedImgCol] || "") : "",
+          category: resolvedCatCol !== -1 ? String(row[resolvedCatCol] || "General") : "General",
           publishDate: resolvedDateCol !== -1 ? formatDateString(row[resolvedDateCol]) : "",
-          status: String(row[resolvedStatusCol] || "Active"),
+          status: status || "Active",
           url: resolvedUrlCol !== -1 ? String(row[resolvedUrlCol] || "") : ""
         }
       };
@@ -1033,6 +1121,21 @@ function defaultVideosList_() {
 }
 
 function getVideosData(params) {
+  const wantsActiveOnly = !(params && params.all === "true");
+  if (wantsActiveOnly) {
+    try {
+      const hit = CacheService.getScriptCache().get(VIDEOS_CACHE_KEY);
+      if (hit) return JSON.parse(hit);
+    } catch (e) {}
+  }
+  const result = getVideosDataUncached_(params);
+  if (wantsActiveOnly && result && result.success) {
+    try { CacheService.getScriptCache().put(VIDEOS_CACHE_KEY, JSON.stringify(result), VIDEOS_CACHE_SEC); } catch (e) {}
+  }
+  return result;
+}
+
+function getVideosDataUncached_(params) {
   const ss = getDB();
   const sheet = ss.getSheetByName("Videos");
   if (!sheet) return { success: true, data: defaultVideosList_() };
@@ -1142,6 +1245,7 @@ function handleUpdateVideos(payload) {
   }
 
   recordAdminLog(adminId, "Update Videos", "Updated YouTube showcase videos (3 slots)");
+  clearVideosCache_();
   return { success: true, message: "บันทึกลิงก์วิดีโอ YouTube สำเร็จ" };
 }
 
@@ -1260,7 +1364,10 @@ function handleAddNews(payload) {
   let imageUrl = payload.imageUrl || "";
   if (payload.fileData) {
     const uploadRes = handleUploadNewsImage(payload);
-    if (uploadRes.success && uploadRes.imageUrl) {
+    if (!uploadRes || !uploadRes.success) {
+      return uploadRes || { success: false, message: "อัปโหลดรูปภาพไม่สำเร็จ" };
+    }
+    if (uploadRes.imageUrl) {
       imageUrl = uploadRes.imageUrl;
     }
   }
@@ -1343,32 +1450,138 @@ function handleSavePushToken(payload) {
   }
 }
 
+function getPushConfigData() {
+  const props = PropertiesService.getScriptProperties();
+  const appId = String(props.getProperty("ONESIGNAL_APP_ID") || "").trim();
+  const apiKey = String(props.getProperty("ONESIGNAL_REST_API_KEY") || "").trim();
+  const portalUrl = String(props.getProperty("PORTAL_URL") || "").trim();
+  return {
+    success: true,
+    configured: Boolean(appId && apiKey && portalUrl),
+    appId: appId,
+    hasApiKey: Boolean(apiKey),
+    portalUrl: portalUrl
+  };
+}
+
+function setupOneSignalProperties(appId, restApiKey, portalUrl) {
+  const props = PropertiesService.getScriptProperties();
+  if (appId !== undefined && appId !== null && String(appId).trim() !== "") {
+    props.setProperty("ONESIGNAL_APP_ID", String(appId).trim());
+  }
+  if (restApiKey !== undefined && restApiKey !== null && String(restApiKey).trim() !== "") {
+    props.setProperty("ONESIGNAL_REST_API_KEY", String(restApiKey).trim());
+  }
+  if (portalUrl !== undefined && portalUrl !== null && String(portalUrl).trim() !== "") {
+    props.setProperty("PORTAL_URL", String(portalUrl).trim().replace(/\/+$/, "") + "/");
+  }
+  return getPushConfigData();
+}
+
+function handleSavePushConfig(payload) {
+  const appId = String(payload.appId || "").trim();
+  const apiKey = String(payload.restApiKey || "").trim();
+  const rawUrl = String(payload.portalUrl || "").trim();
+
+  if (!appId) return { success: false, message: "กรุณาระบุ OneSignal App ID" };
+  if (!/^[a-z0-9-]{8,64}$/i.test(appId)) {
+    return { success: false, message: "รูปแบบ OneSignal App ID ไม่ถูกต้อง" };
+  }
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    return { success: false, message: "กรุณาระบุ Portal URL ที่ขึ้นต้นด้วย http:// หรือ https://" };
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const existingKey = String(props.getProperty("ONESIGNAL_REST_API_KEY") || "").trim();
+  if (!apiKey && !existingKey) {
+    return { success: false, message: "กรุณาระบุ OneSignal REST API Key" };
+  }
+
+  const normalizedUrl = rawUrl.replace(/\/+$/, "") + "/";
+  props.setProperty("ONESIGNAL_APP_ID", appId);
+  if (apiKey) {
+    props.setProperty("ONESIGNAL_REST_API_KEY", apiKey);
+  }
+  props.setProperty("PORTAL_URL", normalizedUrl);
+
+  recordAdminLog(payload.adminId, "Update Push Config", `Updated OneSignal settings (App ID: ${appId}, URL: ${normalizedUrl})`);
+  return Object.assign(getPushConfigData(), { message: "บันทึกการตั้งค่า OneSignal สำเร็จ" });
+}
+
+function handleTestPushNotification(payload) {
+  const cfg = getPushConfigData();
+  if (!cfg.configured) {
+    return { success: false, message: "ยังตั้งค่า OneSignal ไม่ครบ (ต้องมี App ID, REST API Key และ Portal URL)" };
+  }
+  const title = String(payload.title || "ทดสอบการแจ้งเตือน Employee Portal").trim();
+  const detail = String(payload.detail || "ระบบ OneSignal Web Push พร้อมใช้งานแล้ว!").trim();
+  const res = sendPushNotification_(title, detail, "");
+  if (res.ok) {
+    recordAdminLog(payload.adminId, "Test Push", `Sent test push via OneSignal (ID: ${res.id || "-"}, recipients: ${res.recipients ?? "-"})`);
+    return {
+      success: true,
+      message: `ส่ง Push ทดสอบสำเร็จ${res.recipients !== undefined ? " (ผู้รับ: " + res.recipients + ")" : ""}`,
+      oneSignalId: res.id || "",
+      recipients: res.recipients
+    };
+  }
+  return {
+    success: false,
+    message: "ส่ง Push ไม่สำเร็จ: " + (res.error || ("HTTP " + res.status))
+  };
+}
+
 function sendPushNotification_(title, detail, newsId) {
   try {
     const props = PropertiesService.getScriptProperties();
-    const oneSignalAppId = props.getProperty("ONESIGNAL_APP_ID");
-    const oneSignalApiKey = props.getProperty("ONESIGNAL_REST_API_KEY");
+    const oneSignalAppId = String(props.getProperty("ONESIGNAL_APP_ID") || "").trim();
+    const oneSignalApiKey = String(props.getProperty("ONESIGNAL_REST_API_KEY") || "").trim();
+    const portalUrl = String(props.getProperty("PORTAL_URL") || "").trim(); // เช่น https://yourname.github.io/employee-portal/
 
-    const portalUrl = props.getProperty("PORTAL_URL"); // เช่น https://yourname.github.io/employee-portal/
-    if (oneSignalAppId && oneSignalApiKey && portalUrl) {
-      const payload = {
-        app_id: oneSignalAppId,
-        included_segments: ["All"],
-        headings: { "en": "📢 ข่าวใหม่: " + title, "th": "📢 ข่าวใหม่: " + title },
-        contents: { "en": detail ? detail.slice(0, 100) : "กดเพื่อเปิดอ่านข่าวสารใหม่", "th": detail ? detail.slice(0, 100) : "กดเพื่อเปิดอ่านข่าวสารใหม่" },
-        url: portalUrl + "index.html?newsId=" + newsId
-      };
-      UrlFetchApp.fetch("https://onesignal.com/api/v1/notifications", {
-        method: "post",
-        contentType: "application/json",
-        headers: { "Authorization": "Basic " + oneSignalApiKey },
-        payload: JSON.stringify(payload),
-        muteHttpExceptions: true
-      });
-      recordAdminLog("SYSTEM", "Push Broadcast", `Dispatched notification for news ID: ${newsId} - "${title}"`);
+    if (!oneSignalAppId || !oneSignalApiKey || !portalUrl) {
+      return { ok: false, error: "Not configured" };
     }
+
+    const baseUrl = portalUrl.replace(/\/+$/, "");
+    const targetUrl = newsId
+      ? `${baseUrl}/index.html?newsId=${encodeURIComponent(newsId)}`
+      : `${baseUrl}/index.html`;
+    const bodyText = detail ? String(detail).slice(0, 120) : "กดเพื่อเปิดอ่านข่าวสารใหม่";
+    const payload = {
+      app_id: oneSignalAppId,
+      included_segments: ["Subscribed Users"],
+      headings: { "en": "📢 ข่าวใหม่: " + title, "th": "📢 ข่าวใหม่: " + title },
+      contents: { "en": bodyText, "th": bodyText },
+      url: targetUrl
+    };
+    const authHeader = oneSignalApiKey.indexOf("os_v2_") === 0
+      ? ("Key " + oneSignalApiKey)
+      : ("Basic " + oneSignalApiKey);
+
+    const resp = UrlFetchApp.fetch("https://api.onesignal.com/notifications", {
+      method: "post",
+      contentType: "application/json",
+      headers: { "Authorization": authHeader },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const code = resp.getResponseCode();
+    let parsed = {};
+    try { parsed = JSON.parse(resp.getContentText() || "{}"); } catch (e) {}
+
+    if (code >= 200 && code < 300 && (!parsed.errors || parsed.errors.length === 0)) {
+      if (newsId) {
+        recordAdminLog("SYSTEM", "Push Broadcast", `Dispatched notification for news ID: ${newsId} - "${title}"`);
+      }
+      return { ok: true, status: code, id: parsed.id || "", recipients: parsed.recipients };
+    }
+
+    const errMsg = Array.isArray(parsed.errors) ? parsed.errors.join("; ") : (resp.getContentText() || ("HTTP " + code));
+    Logger.log("sendPushNotification_ failed (" + code + "): " + errMsg);
+    return { ok: false, status: code, error: errMsg };
   } catch (err) {
     console.warn("sendPushNotification_ error:", err.toString());
+    return { ok: false, error: err.toString() };
   }
 }
 
@@ -1380,7 +1593,10 @@ function handleUpdateNews(payload) {
   // If new image file was uploaded as base64, save to Google Drive first
   if (payload.fileData) {
     const uploadRes = handleUploadNewsImage(payload);
-    if (uploadRes.success && uploadRes.imageUrl) {
+    if (!uploadRes || !uploadRes.success) {
+      return uploadRes || { success: false, message: "อัปโหลดรูปภาพไม่สำเร็จ" };
+    }
+    if (uploadRes.imageUrl) {
       payload.imageUrl = uploadRes.imageUrl;
     }
   }
@@ -1430,7 +1646,7 @@ function handleUpdateNews(payload) {
       if (payload.status !== undefined && statusCol !== -1) sheet.getRange(rowIndex, statusCol + 1).setValue(safeCell_(payload.status));
       if (payload.url !== undefined && urlCol !== -1) sheet.getRange(rowIndex, urlCol + 1).setValue(safeCell_(payload.url));
 
-      recordAdminLog(payload.adminId, "Update News", `Updated News ID: ${id} - Title: ${payload.title || data[i][titleCol]}`);
+      recordAdminLog(payload.adminId, "Update News", `Updated News ID: ${id} - Title: ${payload.title || (titleCol !== -1 ? data[i][titleCol] : "")}`);
       clearNewsCache_();
       return { success: true, message: "อัปเดตข่าวสารสำเร็จ" };
     }
@@ -1496,20 +1712,34 @@ function formatAllowedDepartments_(value) {
 
 function getUserDepartment_(employeeId) {
   if (!employeeId) return "";
+  const key = userDeptCacheKey_(employeeId);
+  let cache = null;
+  try {
+    cache = CacheService.getScriptCache();
+    const hit = cache.get(key);
+    if (hit !== null) return hit;
+  } catch (e) {}
+
+  let dept = "";
   const sheet = getDB().getSheetByName("Users");
-  if (!sheet) return "";
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return "";
-  const headers = data[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
-  if (deptCol === -1) return "";
-  for (let i = 1; i < data.length; i++) {
-    if (sameEmpId_(data[i][empIdCol], employeeId)) {
-      return String(data[i][deptCol] || "").trim();
+  if (sheet) {
+    const data = sheet.getDataRange().getValues();
+    if (data.length > 1) {
+      const headers = data[0].map(normalizeHeader_);
+      const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
+      const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
+      if (deptCol !== -1) {
+        for (let i = 1; i < data.length; i++) {
+          if (sameEmpId_(data[i][empIdCol], employeeId)) {
+            dept = String(data[i][deptCol] || "").trim();
+            break;
+          }
+        }
+      }
     }
   }
-  return "";
+  try { if (cache) cache.put(key, dept, 120); } catch (e) {}
+  return dept;
 }
 
 function isDepartmentAllowed_(userDept, allowedList) {
@@ -1561,49 +1791,76 @@ function getDepartmentsData() {
 }
 
 function getAppsData(params, employeeId) {
+  const onlyActive = !(params && params.all === "true");
+  let activeApps = null;
+
+  if (onlyActive) {
+    try {
+      const hit = CacheService.getScriptCache().get(APPS_CACHE_KEY);
+      if (hit) activeApps = JSON.parse(hit);
+    } catch (e) {}
+  }
+
+  if (!Array.isArray(activeApps)) {
+    activeApps = getAppsListUncached_(onlyActive);
+    if (onlyActive) {
+      try { CacheService.getScriptCache().put(APPS_CACHE_KEY, JSON.stringify(activeApps), APPS_CACHE_SEC); } catch (e) {}
+    }
+  }
+
+  if (!onlyActive) {
+    return { success: true, data: activeApps };
+  }
+
+  const userDept = getUserDepartment_(employeeId);
+  const filtered = activeApps.filter(app => isDepartmentAllowed_(userDept, app.allowedDepartments));
+  return { success: true, data: filtered };
+}
+
+function getAppsListUncached_(onlyActive) {
   const ss = getDB();
   const sheet = ss.getSheetByName("Apps");
-  if (!sheet) return { success: true, data: [] };
+  if (!sheet) return [];
 
   const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { success: true, data: [] };
+  if (data.length <= 1) return [];
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1);
-  const descCol = headers.indexOf("description") !== -1 ? headers.indexOf("description") : (headers.indexOf("detail") !== -1 ? headers.indexOf("detail") : 2);
-  const urlCol = headers.indexOf("url") !== -1 ? headers.indexOf("url") : 3;
+  const rawIdCol = headers.indexOf("id");
+  const rawNameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : headers.indexOf("title"));
+  const rawDescCol = headers.indexOf("description") !== -1 ? headers.indexOf("description") : headers.indexOf("detail");
+  const rawUrlCol = headers.indexOf("url");
   // หมายเหตุ: normalizeHeader_ แปลง "Icon" เป็น "imageurl" แล้ว
-  const iconCol = headers.indexOf("imageurl") !== -1 ? headers.indexOf("imageurl") : 4;
-  const catCol = headers.indexOf("category") !== -1 ? headers.indexOf("category") : 5;
-  const typeCol = headers.indexOf("type") !== -1 ? headers.indexOf("type") : -1;
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : -1;
+  const rawIconCol = headers.indexOf("imageurl");
+  const rawCatCol = headers.indexOf("category");
+  const typeCol = headers.indexOf("type");
+  const statusCol = headers.indexOf("status");
   const nameMyCol = headers.indexOf("appnamemy");
   const descMyCol = headers.indexOf("descriptionmy");
   const allowedCol = headers.indexOf("alloweddepartments");
+  const claimed = [rawIdCol, rawNameCol, rawDescCol, rawUrlCol, rawIconCol, rawCatCol, typeCol, statusCol, nameMyCol, descMyCol, allowedCol].filter(c => c !== -1);
+
+  const idCol = safeFallbackCol_(headers, rawIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const descCol = safeFallbackCol_(headers, rawDescCol, 2, claimed);
+  const urlCol = safeFallbackCol_(headers, rawUrlCol, 3, claimed);
+  const iconCol = safeFallbackCol_(headers, rawIconCol, 4, claimed);
+  const catCol = safeFallbackCol_(headers, rawCatCol, 5, claimed);
 
   const list = [];
-  const onlyActive = params && params.all === "true" ? false : true;
-  const userDept = onlyActive ? getUserDepartment_(employeeId) : "";
-
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const id = String(row[idCol] || "").trim();
-    const appName = String(row[nameCol] || "").trim();
+    const id = idCol !== -1 ? String(row[idCol] || "").trim() : "";
+    const appName = nameCol !== -1 ? String(row[nameCol] || "").trim() : "";
     if (!id && !appName) continue;
 
     const status = statusCol !== -1 ? String(row[statusCol] || "Active").trim() : "Active";
-
     if (onlyActive && status.toLowerCase() !== "active") {
       continue;
     }
 
     const allowedDepartments = allowedCol !== -1 ? parseAllowedDepartments_(row[allowedCol]) : [];
-    if (onlyActive && !isDepartmentAllowed_(userDept, allowedDepartments)) {
-      continue;
-    }
-
-    const url = String(row[urlCol] || "");
+    const url = urlCol !== -1 ? String(row[urlCol] || "") : "";
     const type = typeCol !== -1 && String(row[typeCol] || "").trim() !== ""
       ? String(row[typeCol]).trim()
       : (url.startsWith("http") ? "External" : "Internal");
@@ -1612,18 +1869,18 @@ function getAppsData(params, employeeId) {
       id: id,
       appName: appName,
       appNameMy: nameMyCol !== -1 ? String(row[nameMyCol] || "") : "",
-      description: String(row[descCol] || ""),
+      description: descCol !== -1 ? String(row[descCol] || "") : "",
       descriptionMy: descMyCol !== -1 ? String(row[descMyCol] || "") : "",
       url: url,
-      icon: String(row[iconCol] || "grid"),
-      category: String(row[catCol] || "General"),
+      icon: iconCol !== -1 ? String(row[iconCol] || "layout-grid") : "layout-grid",
+      category: catCol !== -1 ? String(row[catCol] || "General") : "General",
       type: type,
       status: status || "Active",
       allowedDepartments: allowedDepartments
     });
   }
 
-  return { success: true, data: list };
+  return list;
 }
 
 function handleAddApp(payload) {
@@ -1668,6 +1925,7 @@ function handleAddApp(payload) {
   sheet.appendRow(newRow.map(safeCell_));
 
   recordAdminLog(payload.adminId, "Create App", `Added App ID: ${id} - Name: ${appName} (Depts: ${allowedDepts || "ALL"})`);
+  clearAppsCache_();
   return { success: true, message: "เพิ่มรายการแอปพลิเคชันสำเร็จ", id: id };
 }
 
@@ -1682,7 +1940,7 @@ function handleUpdateApp(payload) {
 
   const headers = data[0].map(normalizeHeader_);
   const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : headers.indexOf("name");
+  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : headers.indexOf("title"));
   const descCol = headers.indexOf("description") !== -1 ? headers.indexOf("description") : headers.indexOf("detail");
   const urlCol = headers.indexOf("url");
   const iconCol = headers.indexOf("icon") !== -1 ? headers.indexOf("icon") : headers.indexOf("imageurl");
@@ -1723,7 +1981,8 @@ function handleUpdateApp(payload) {
         sheet.getRange(rowIndex, allowedCol + 1).setValue(safeCell_(formatAllowedDepartments_(payload.allowedDepartments)));
       }
 
-      recordAdminLog(payload.adminId, "Update App", `Updated App ID: ${id} - Name: ${payload.appName || data[i][nameCol]}`);
+      recordAdminLog(payload.adminId, "Update App", `Updated App ID: ${id} - Name: ${payload.appName || (nameCol !== -1 ? data[i][nameCol] : "")}`);
+      clearAppsCache_();
       return { success: true, message: "อัปเดตข้อมูลแอปสำเร็จ" };
     }
   }
@@ -1764,6 +2023,7 @@ function handleSaveAppPermissions(payload) {
   });
 
   recordAdminLog(payload.adminId, "Update App Permissions", `Updated department access for ${updated} app(s)`);
+  clearAppsCache_();
   return { success: true, message: `บันทึกสิทธิ์แผนกสำหรับ ${updated} แอปพลิเคชันสำเร็จ` };
 }
 
@@ -1778,13 +2038,14 @@ function handleDeleteApp(payload) {
 
   const headers = data[0].map(normalizeHeader_);
   const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : headers.indexOf("name");
+  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : headers.indexOf("title"));
 
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][idCol]).trim() === id) {
       const appName = nameCol !== -1 ? data[i][nameCol] : "";
       sheet.deleteRow(i + 1);
       recordAdminLog(payload.adminId, "Delete App", `Deleted App ID: ${id} - Name: ${appName}`);
+      clearAppsCache_();
       return { success: true, message: "ลบแอปพลิเคชันเรียบร้อยแล้ว" };
     }
   }
@@ -1821,17 +2082,26 @@ function getUsersData(params) {
   }
 
   const headers = data[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const nameCol = headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1;
-  const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
-  const posCol = headers.indexOf("position") !== -1 ? headers.indexOf("position") : 3;
-  const plantCol = headers.indexOf("plant") !== -1 ? headers.indexOf("plant") : 4;
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 6;
+  const pinCol = findPinColumn_(headers);
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawNameCol = headers.indexOf("name");
+  const rawDeptCol = headers.indexOf("department");
+  const rawPosCol = headers.indexOf("position");
+  const rawPlantCol = headers.indexOf("plant");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const deptCol = safeFallbackCol_(headers, rawDeptCol, 2, claimed);
+  const posCol = safeFallbackCol_(headers, rawPosCol, 3, claimed);
+  const plantCol = safeFallbackCol_(headers, rawPlantCol, 4, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 6, claimed);
 
   const list = [];
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const employeeId = cleanId(row[empIdCol]);
+    const employeeId = empIdCol !== -1 ? cleanId(row[empIdCol]) : "";
     // Skip formatted-but-empty rows
     if (!employeeId) continue;
 
@@ -1840,7 +2110,7 @@ function getUsersData(params) {
 
     list.push({
       employeeId: employeeId,
-      name: String(row[nameCol] || ""),
+      name: nameCol !== -1 ? String(row[nameCol] || "") : "",
       department: deptCol !== -1 ? String(row[deptCol] || "") : "",
       position: posCol !== -1 ? String(row[posCol] || "") : "",
       plant: plantCol !== -1 ? String(row[plantCol] || "") : "",
@@ -1861,22 +2131,27 @@ function getAdminsData() {
   if (data.length <= 1) return { success: true, data: [] };
 
   const headers = data[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const nameCol = headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1;
-  const roleCol = headers.indexOf("role") !== -1 ? headers.indexOf("role") : 2;
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 3;
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawNameCol = headers.indexOf("name");
+  const rawRoleCol = headers.indexOf("role");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [rawEmpIdCol, rawNameCol, rawRoleCol, rawStatusCol].filter(c => c !== -1);
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const roleCol = safeFallbackCol_(headers, rawRoleCol, 2, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 3, claimed);
 
   const list = [];
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    const employeeId = cleanId(row[empIdCol]);
+    const employeeId = empIdCol !== -1 ? cleanId(row[empIdCol]) : "";
     if (!employeeId) continue;
 
     list.push({
       employeeId: employeeId,
-      name: row[nameCol] || "",
-      role: row[roleCol] || "Admin",
-      status: row[statusCol] || "Active"
+      name: nameCol !== -1 ? (row[nameCol] || "") : "",
+      role: roleCol !== -1 ? (row[roleCol] || "Admin") : "Admin",
+      status: statusCol !== -1 ? (row[statusCol] || "Active") : "Active"
     });
   }
 
@@ -1884,45 +2159,56 @@ function getAdminsData() {
 }
 
 function syncAdminRole_(ss, employeeId, name, shouldBeAdmin, role) {
-  const adminSheet = ss.getSheetByName("Admin");
-  if (!adminSheet) return;
+  let adminSheet = ss.getSheetByName("Admin");
+  if (!adminSheet) {
+    if (!shouldBeAdmin) return;
+    adminSheet = ss.insertSheet("Admin");
+    adminSheet.appendRow(SHEET_HEADERS.Admin);
+    formatHeaderRow(adminSheet);
+  }
+  ensureSheetHeaders_(adminSheet, SHEET_HEADERS.Admin);
 
   const adminData = adminSheet.getDataRange().getValues();
-  if (adminData.length <= 1) {
-    if (shouldBeAdmin) {
-      adminSheet.appendRow([employeeId, name, role || "Admin", "Active"]);
-    }
-    return;
-  }
-
   const headers = adminData[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const nameCol = headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1;
-  const roleCol = headers.indexOf("role") !== -1 ? headers.indexOf("role") : 2;
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 3;
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawNameCol = headers.indexOf("name");
+  const rawRoleCol = headers.indexOf("role");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [rawEmpIdCol, rawNameCol, rawRoleCol, rawStatusCol].filter(c => c !== -1);
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const roleCol = safeFallbackCol_(headers, rawRoleCol, 2, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 3, claimed);
 
   const targetId = cleanId(employeeId);
   let foundRowIndex = -1;
 
   for (let i = 1; i < adminData.length; i++) {
-    const rowId = cleanId(adminData[i][empIdCol]);
-    if (rowId.toLowerCase() === targetId.toLowerCase() ||
-      (/^\d+$/.test(rowId) && /^\d+$/.test(targetId) && rowId.replace(/^0+/, "") === targetId.replace(/^0+/, ""))) {
+    const rowId = empIdCol !== -1 ? cleanId(adminData[i][empIdCol]) : "";
+    if (sameEmpId_(rowId, targetId)) {
       foundRowIndex = i + 1;
       break;
     }
   }
 
   if (foundRowIndex !== -1) {
-    if (name && nameCol !== -1) adminSheet.getRange(foundRowIndex, nameCol + 1).setValue(name);
+    if (name && nameCol !== -1) adminSheet.getRange(foundRowIndex, nameCol + 1).setValue(safeCell_(name));
     if (statusCol !== -1) {
       adminSheet.getRange(foundRowIndex, statusCol + 1).setValue(shouldBeAdmin ? "Active" : "Inactive");
     }
     if (role && roleCol !== -1) {
-      adminSheet.getRange(foundRowIndex, roleCol + 1).setValue(role);
+      adminSheet.getRange(foundRowIndex, roleCol + 1).setValue(safeCell_(role));
     }
   } else if (shouldBeAdmin) {
-    adminSheet.appendRow([employeeId, name, role || "Admin", "Active"]);
+    const newRow = new Array(headers.length).fill("");
+    if (empIdCol !== -1) newRow[empIdCol] = targetId;
+    if (nameCol !== -1) newRow[nameCol] = name || "";
+    if (roleCol !== -1) newRow[roleCol] = role || "Admin";
+    if (statusCol !== -1) newRow[statusCol] = "Active";
+    adminSheet.appendRow(newRow.map(safeCell_));
+    if (empIdCol !== -1) {
+      try { adminSheet.getRange(adminSheet.getLastRow(), empIdCol + 1).setNumberFormat("@").setValue(safeCell_(targetId)); } catch (e) {}
+    }
   }
 }
 
@@ -1981,7 +2267,7 @@ function handleAddUser(payload) {
   });
 
   sheet.appendRow(newRow.map(safeCell_));
-  try { sheet.getRange(sheet.getLastRow(), empIdCol + 1).setNumberFormat("@").setValue(employeeId); } catch (e) {}
+  try { sheet.getRange(sheet.getLastRow(), empIdCol + 1).setNumberFormat("@").setValue(safeCell_(employeeId)); } catch (e) {}
 
   if (payload.isAdmin) {
     syncAdminRole_(ss, employeeId, name, true, payload.role || "Admin");
@@ -2010,16 +2296,24 @@ function handleUpdateUser(payload) {
   if (data.length <= 1) return { success: false, message: "ไม่พบผู้ใช้ที่ต้องการแก้ไข" };
 
   const headers = data[0].map(normalizeHeader_);
-  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
-  const nameCol = headers.indexOf("name") !== -1 ? headers.indexOf("name") : 1;
-  const deptCol = headers.indexOf("department") !== -1 ? headers.indexOf("department") : 2;
-  const posCol = headers.indexOf("position") !== -1 ? headers.indexOf("position") : 3;
-  const plantCol = headers.indexOf("plant") !== -1 ? headers.indexOf("plant") : 4;
   const pinCol = findPinColumn_(headers);
-  const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : 6;
+  const rawEmpIdCol = headers.indexOf("employeeid");
+  const rawNameCol = headers.indexOf("name");
+  const rawDeptCol = headers.indexOf("department");
+  const rawPosCol = headers.indexOf("position");
+  const rawPlantCol = headers.indexOf("plant");
+  const rawStatusCol = headers.indexOf("status");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+
+  const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const deptCol = safeFallbackCol_(headers, rawDeptCol, 2, claimed);
+  const posCol = safeFallbackCol_(headers, rawPosCol, 3, claimed);
+  const plantCol = safeFallbackCol_(headers, rawPlantCol, 4, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 6, claimed);
 
   for (let i = 1; i < data.length; i++) {
-    const rowEmpId = cleanId(data[i][empIdCol]);
+    const rowEmpId = empIdCol !== -1 ? cleanId(data[i][empIdCol]) : "";
     if (sameEmpId_(rowEmpId, employeeId)) {
       const rowIndex = i + 1;
       if (payload.name !== undefined && nameCol !== -1) sheet.getRange(rowIndex, nameCol + 1).setValue(safeCell_(payload.name));
@@ -2031,14 +2325,15 @@ function handleUpdateUser(payload) {
       clearUserActiveCache_(employeeId);
 
       const goingInactive = payload.status !== undefined && String(payload.status).toLowerCase() !== "active";
+      const currentName = nameCol !== -1 ? data[i][nameCol] : "";
       if (goingInactive) {
         // ปิดบัญชีแล้ว ต้องถอนสิทธิ์ Admin ด้วย (เหมือนกับ toggleUserStatus)
         syncAdminRole_(ss, employeeId, "", false);
       } else if (payload.isAdmin !== undefined) {
-        syncAdminRole_(ss, employeeId, payload.name || data[i][nameCol], Boolean(payload.isAdmin), payload.role);
+        syncAdminRole_(ss, employeeId, payload.name || currentName, Boolean(payload.isAdmin), payload.role);
       }
 
-      recordAdminLog(payload.adminId, "Update User", `Updated User: ${employeeId} - Name: ${payload.name || data[i][nameCol]}`);
+      recordAdminLog(payload.adminId, "Update User", `Updated User: ${employeeId} - Name: ${payload.name || currentName}`);
       return { success: true, message: "อัปเดตข้อมูลผู้ใช้งานสำเร็จ" };
     }
   }
@@ -2147,7 +2442,8 @@ function handleToggleStatus(sheetName, id, status, adminId) {
   if (data.length <= 1) return { success: false, message: "ไม่พบข้อมูลที่ต้องการเปลี่ยนสถานะ" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
+  const foundIdCol = findHeaderIndex_(headers, ["id", "ticketid", "รหัส"]);
+  const idCol = foundIdCol !== -1 ? foundIdCol : 0;
   const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : -1;
 
   if (statusCol === -1) {
@@ -2160,6 +2456,7 @@ function handleToggleStatus(sheetName, id, status, adminId) {
       sheet.getRange(rowIndex, statusCol + 1).setValue(status);
       recordAdminLog(adminId, `Toggle ${sheetName} Status`, `Changed status of ${sheetName} ID ${id} to ${status}`);
       if (sheetName === "News") clearNewsCache_();
+      if (sheetName === "Apps") clearAppsCache_();
       return { success: true, message: `เปลี่ยนสถานะเป็น ${status} สำเร็จ` };
     }
   }
@@ -2280,7 +2577,8 @@ function handleUpdateContactStatus(payload) {
   if (data.length <= 1) return { success: false, message: "ไม่พบรายการที่ต้องการแก้ไข" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
+  const foundIdCol = findHeaderIndex_(headers, ["id", "ticketid", "รหัส"]);
+  const idCol = foundIdCol !== -1 ? foundIdCol : 0;
   const statusCol = headers.indexOf("status") !== -1 ? headers.indexOf("status") : -1;
 
   if (statusCol === -1) {
@@ -2376,10 +2674,16 @@ function getDashboardStatsData() {
     const values = sheet.getDataRange().getValues();
     const headers = values[0].map(normalizeHeader_);
     const statusCol = headers.indexOf("status");
+    const idCol = findHeaderIndex_(headers, ["id", "employeeid", "ticketid", "รหัส"]);
+    const altCol = findHeaderIndex_(headers, ["title", "appname", "name", "topic"]);
+    const primaryCol = idCol !== -1 ? idCol : 0;
     let count = 0;
     for (let i = 1; i < values.length; i++) {
-      const firstCell = values[i][0];
-      if (firstCell === null || firstCell === undefined || String(firstCell).trim() === "") continue;
+      const primaryVal = values[i][primaryCol];
+      const altVal = altCol !== -1 ? values[i][altCol] : "";
+      const hasPrimary = primaryVal !== null && primaryVal !== undefined && String(primaryVal).trim() !== "";
+      const hasAlt = altVal !== null && altVal !== undefined && String(altVal).trim() !== "";
+      if (!hasPrimary && !hasAlt) continue;
       if (statusCol !== -1 && String(values[i][statusCol] || "Active").trim().toLowerCase() !== "active") continue;
       count++;
     }
@@ -2552,4 +2856,225 @@ function formatDateString(val) {
     return Utilities.formatDate(val, getSheetTz_(), "yyyy-MM-dd HH:mm:ss");
   }
   return String(val);
+}
+
+// ============================================================================
+// AUTO-ARCHIVE OLD LOGS (LoginLog & LogAdmin)
+// ============================================================================
+function getConfiguredRetentionMonths_(overrideMonths) {
+  const props = PropertiesService.getScriptProperties();
+  const raw = overrideMonths !== undefined && overrideMonths !== null && overrideMonths !== ""
+    ? overrideMonths
+    : (props.getProperty("LOG_RETENTION_MONTHS") || DEFAULT_LOG_RETENTION_MONTHS);
+  const n = parseInt(raw, 10);
+  if (!isFinite(n) || n < 1) return DEFAULT_LOG_RETENTION_MONTHS;
+  return Math.min(n, 36);
+}
+
+function getArchiveSpreadsheet_(sourceSS) {
+  const archiveId = String(PropertiesService.getScriptProperties().getProperty("ARCHIVE_SPREADSHEET_ID") || "").trim();
+  if (archiveId && archiveId !== sourceSS.getId()) {
+    try {
+      return SpreadsheetApp.openById(archiveId);
+    } catch (err) {
+      Logger.log("Could not open ARCHIVE_SPREADSHEET_ID (" + archiveId + "), falling back to current spreadsheet: " + err);
+    }
+  }
+  return sourceSS;
+}
+
+function getArchiveStatusData() {
+  const props = PropertiesService.getScriptProperties();
+  const retentionMonths = getConfiguredRetentionMonths_();
+  const archiveId = String(props.getProperty("ARCHIVE_SPREADSHEET_ID") || "").trim();
+  const lastRun = String(props.getProperty("LAST_LOG_ARCHIVE_AT") || "").trim();
+  const lastSummary = String(props.getProperty("LAST_LOG_ARCHIVE_SUMMARY") || "").trim();
+  let triggerEnabled = false;
+  let triggerError = "";
+
+  try {
+    const triggers = ScriptApp.getProjectTriggers();
+    triggerEnabled = triggers.some(t => t.getHandlerFunction() === ARCHIVE_TRIGGER_FN);
+  } catch (e) {
+    triggerError = e.toString();
+  }
+
+  return {
+    success: true,
+    triggerEnabled: triggerEnabled,
+    triggerError: triggerError,
+    retentionMonths: retentionMonths,
+    archiveSpreadsheetId: archiveId,
+    lastRun: lastRun,
+    lastSummary: lastSummary
+  };
+}
+
+function archiveSingleLogSheet_(sourceSS, targetSS, sheetName, defaultHeaders, cutoffMs) {
+  const sheet = sourceSS.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() <= 1) {
+    return { archived: 0, kept: 0 };
+  }
+
+  const lastRow = sheet.getLastRow();
+  const lastCol = Math.max(sheet.getLastColumn(), defaultHeaders.length);
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const headerRow = values[0];
+  const headers = headerRow.map(normalizeHeader_);
+  const dateCol = findHeaderIndex_(headers, ["datetime", "date", "createddate", "วันที่"]);
+  const resolvedDateCol = dateCol !== -1 ? dateCol : 0;
+
+  const oldRows = [];
+  const keepRows = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const hasContent = row.some(c => c !== null && c !== undefined && String(c).trim() !== "");
+    if (!hasContent) continue;
+
+    const ts = dateValue_(row[resolvedDateCol]);
+    if (ts > 0 && ts < cutoffMs) {
+      oldRows.push(row);
+    } else {
+      keepRows.push(row);
+    }
+  }
+
+  if (oldRows.length === 0) {
+    return { archived: 0, kept: keepRows.length };
+  }
+
+  const archiveSheetName = sheetName + "_Archive";
+  let archiveSheet = targetSS.getSheetByName(archiveSheetName);
+  if (!archiveSheet) {
+    archiveSheet = targetSS.insertSheet(archiveSheetName);
+    archiveSheet.appendRow(headerRow && headerRow.some(v => String(v || "").trim() !== "") ? headerRow : defaultHeaders);
+    formatHeaderRow(archiveSheet);
+  } else {
+    ensureSheetHeaders_(archiveSheet, defaultHeaders);
+  }
+
+  const archiveLastRow = archiveSheet.getLastRow();
+  const sanitizedOld = oldRows.map(r => r.map(safeCell_));
+  archiveSheet.getRange(archiveLastRow + 1, 1, sanitizedOld.length, lastCol).setValues(sanitizedOld);
+
+  // Rewrite kept rows cleanly onto the main sheet
+  if (keepRows.length > 0) {
+    const sanitizedKeep = keepRows.map(r => r.map(safeCell_));
+    sheet.getRange(2, 1, sanitizedKeep.length, lastCol).setValues(sanitizedKeep);
+    if (lastRow > 1 + sanitizedKeep.length) {
+      sheet.deleteRows(2 + sanitizedKeep.length, lastRow - (1 + sanitizedKeep.length));
+    }
+  } else {
+    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+    if (lastRow > 2) {
+      sheet.deleteRows(3, lastRow - 2);
+    }
+  }
+
+  return { archived: oldRows.length, kept: keepRows.length };
+}
+
+function archiveOldLogsInternal_(monthsToKeep, adminId) {
+  const months = getConfiguredRetentionMonths_(monthsToKeep);
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - months);
+  const cutoffMs = cutoff.getTime();
+
+  const sourceSS = getDB();
+  const targetSS = getArchiveSpreadsheet_(sourceSS);
+
+  const loginRes = archiveSingleLogSheet_(sourceSS, targetSS, "LoginLog", SHEET_HEADERS.LoginLog, cutoffMs);
+  const adminRes = archiveSingleLogSheet_(sourceSS, targetSS, "LogAdmin", SHEET_HEADERS.LogAdmin, cutoffMs);
+
+  const summary = `Retention ${months}m: LoginLog archived ${loginRes.archived} (kept ${loginRes.kept}), LogAdmin archived ${adminRes.archived} (kept ${adminRes.kept})`;
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty("LAST_LOG_ARCHIVE_AT", nowString_());
+  props.setProperty("LAST_LOG_ARCHIVE_SUMMARY", summary);
+
+  if (loginRes.archived > 0 || adminRes.archived > 0) {
+    recordAdminLog(adminId || "SYSTEM", "Archive Logs", summary);
+  }
+
+  return {
+    success: true,
+    retentionMonths: months,
+    loginLog: loginRes,
+    logAdmin: adminRes,
+    summary: summary,
+    message: `ย้าย Log เก่ากว่า ${months} เดือนเรียบร้อย (LoginLog: ${loginRes.archived} แถว, LogAdmin: ${adminRes.archived} แถว)`
+  };
+}
+
+// Entry point สำหรับ Time-driven Trigger รายเดือน
+function runMonthlyLogArchive() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    return archiveOldLogsInternal_(null, "SYSTEM (Monthly Trigger)");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// รันจาก Apps Script Editor หรือปุ่มในหน้า Admin เพื่อเปิดใช้งาน Auto-Archive รายเดือน (ทุกวันที่ 1 เวลา 02:00 น.)
+function setupMonthlyLogArchiveTrigger(monthsToKeep) {
+  const months = getConfiguredRetentionMonths_(monthsToKeep);
+  PropertiesService.getScriptProperties().setProperty("LOG_RETENTION_MONTHS", String(months));
+
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(t => {
+    if (t.getHandlerFunction() === ARCHIVE_TRIGGER_FN) {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+
+  ScriptApp.newTrigger(ARCHIVE_TRIGGER_FN)
+    .timeBased()
+    .onMonthDay(1)
+    .atHour(2)
+    .create();
+
+  return {
+    success: true,
+    triggerEnabled: true,
+    retentionMonths: months,
+    message: `เปิดใช้งาน Auto-Archive รายเดือนเรียบร้อย (ทุกวันที่ 1 เวลา 02:00 น., เก็บ Log ล่าสุด ${months} เดือน)`
+  };
+}
+
+function removeLogArchiveTrigger() {
+  const triggers = ScriptApp.getProjectTriggers();
+  let removed = 0;
+  triggers.forEach(t => {
+    if (t.getHandlerFunction() === ARCHIVE_TRIGGER_FN) {
+      ScriptApp.deleteTrigger(t);
+      removed++;
+    }
+  });
+  return {
+    success: true,
+    triggerEnabled: false,
+    removed: removed,
+    message: "ปิดใช้งาน Auto-Archive รายเดือนเรียบร้อยแล้ว"
+  };
+}
+
+function handleArchiveLogsNow(payload) {
+  const months = getConfiguredRetentionMonths_(payload.months);
+  return archiveOldLogsInternal_(months, payload.adminId);
+}
+
+function handleToggleArchiveTrigger(payload) {
+  const enable = Boolean(payload.enable);
+  const months = getConfiguredRetentionMonths_(payload.months);
+  try {
+    const res = enable ? setupMonthlyLogArchiveTrigger(months) : removeLogArchiveTrigger();
+    recordAdminLog(payload.adminId, enable ? "Enable Auto-Archive" : "Disable Auto-Archive", res.message);
+    return Object.assign(getArchiveStatusData(), { message: res.message });
+  } catch (err) {
+    return {
+      success: false,
+      message: "ไม่สามารถตั้งค่า Trigger ผ่าน Web App ได้ (กรุณารันฟังก์ชัน setupMonthlyLogArchiveTrigger จาก Apps Script Editor หนึ่งครั้งเพื่ออนุญาตสิทธิ์ Trigger): " + err.toString()
+    };
+  }
 }

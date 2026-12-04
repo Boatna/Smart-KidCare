@@ -1,5 +1,6 @@
 const CONFIG = {
-  GAS_API_URL: "https://script.google.com/macros/s/AKfycbxuLkDR-scspNJJMs60ZRHGzAmn1JpKs2gV2djqsx5BbCG28PW0uj3ybbjCgTMiYf3N/exec",
+  GAS_API_URL: "https://script.google.com/macros/s/AKfycbx_C7ql6g1y9CmGd5NpDaed1pubrNxBKsNzYNlCGOKAJsE5W2ZeglAafCpUa6m0GRIQ/exec",
+  ONESIGNAL_APP_ID: "",
 
   APP_NAME: "Employee Portal",
   APP_VERSION: "1.0.0",

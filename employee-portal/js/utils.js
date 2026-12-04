@@ -135,7 +135,7 @@ const Utils = (function() {
     if (!url || typeof url !== "string") return "";
     const trimmed = url.trim();
     if (!trimmed) return "";
-    const driveMatch = trimmed.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=|thumbnail\?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]{20,})/i);
+    const driveMatch = trimmed.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=|thumbnail\?(?:.*&)?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]{20,})/i);
     if (driveMatch && driveMatch[1]) {
       const fileId = driveMatch[1];
       return `https://lh3.googleusercontent.com/d/${fileId}=w1200`;
@@ -156,7 +156,8 @@ const Utils = (function() {
     const fallbackDefault = "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
 
     const currentSrc = imgEl.src || "";
-    const driveMatch = (originalUrl || currentSrc).match(/(?:lh3\.googleusercontent\.com\/d\/|drive\.google\.com.*id=)([a-zA-Z0-9_-]{20,})/i);
+    const driveRegex = /(?:lh3\.googleusercontent\.com\/d\/|drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=))([a-zA-Z0-9_-]{20,})/i;
+    const driveMatch = (originalUrl && originalUrl.match(driveRegex)) || currentSrc.match(driveRegex);
     if (driveMatch && driveMatch[1] && !imgEl.dataset.triedThumbnail) {
       imgEl.dataset.triedThumbnail = "true";
       imgEl.src = `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1200`;
@@ -422,6 +423,18 @@ const Utils = (function() {
         btn.addEventListener("click", () => closeModal(backdrop.id));
       });
     });
+
+    if (!document.body.dataset.modalEscBound) {
+      document.body.dataset.modalEscBound = "1";
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const openModals = document.querySelectorAll(".modal-backdrop.show");
+        if (openModals.length > 0) {
+          const topModal = openModals[openModals.length - 1];
+          closeModal(topModal.id);
+        }
+      });
+    }
   }
 
   function setupRippleEffect() {

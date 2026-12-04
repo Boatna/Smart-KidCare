@@ -157,6 +157,7 @@
 
       loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (btnLogin.disabled) return;
         hideError();
 
         const employeeId = empIdInput.value.trim();
@@ -194,7 +195,7 @@
               window.location.href = "index.html";
             }, 600);
           } else {
-            showError(response.message || tr("login_err_invalid", "รหัสพนักงานหรือ PIN ไม่ถูกต้อง"));
+            showError((response && response.message) || tr("login_err_invalid", "รหัสพนักงานหรือ PIN ไม่ถูกต้อง"));
             pinDigits.forEach(d => {
               d.value = "";
               d.classList.remove("filled");

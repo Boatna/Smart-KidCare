@@ -52,7 +52,8 @@
     const A = getAuth();
     const P = getPWA();
 
-    const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const rawPage = (location.pathname.split("/").pop() || "").toLowerCase();
+    const page = (!rawPage || !rawPage.includes(".")) ? "index.html" : rawPage;
     const user = (A && A.getUser && A.getUser()) || null;
     const isAdmin = Boolean(A && A.isAdmin && A.isAdmin());
     const items = NAV_ITEMS.concat(isAdmin ? [ADMIN_ITEM] : []);

@@ -152,6 +152,69 @@
                 </button>
               </div>
             </div>
+
+            <div class="admin-db-section" style="margin-top: 1.25rem;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <h4 class="admin-db-title" style="margin-bottom: 0;" data-i18n="admin_push_title">
+                  🔔 ตั้งค่า Push Notification (OneSignal)
+                </h4>
+                <span id="pushStatusBadge" class="badge badge-secondary" data-i18n="admin_push_status_none">ยังไม่ตั้งค่า</span>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.9rem;" data-i18n="admin_push_desc">
+                บันทึกค่า ONESIGNAL_APP_ID, ONESIGNAL_REST_API_KEY และ PORTAL_URL ลงใน Script Properties เพื่อแจ้งเตือนข่าวใหม่ไปยังมือถือพนักงาน
+              </p>
+              <form id="pushConfigForm" autocomplete="off">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="pushAppId" class="form-label" data-i18n="admin_push_appid">OneSignal App ID</label>
+                    <input type="text" id="pushAppId" class="form-control" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="pushRestApiKey" class="form-label" data-i18n="admin_push_apikey">OneSignal REST API Key</label>
+                    <input type="password" id="pushRestApiKey" class="form-control" data-i18n-placeholder="admin_push_apikey_ph" placeholder="วาง REST API Key (เว้นว่างถ้าไม่เปลี่ยน)">
+                    <small id="pushApiKeyHint" style="color: var(--text-muted); display: none;" data-i18n="admin_push_apikey_saved">บันทึก REST API Key ไว้ใน Script Properties แล้ว</small>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pushPortalUrl" class="form-label" data-i18n="admin_push_url">Portal URL (สำหรับลิงก์เปิดอ่านข่าว)</label>
+                  <input type="url" id="pushPortalUrl" class="form-control" placeholder="https://yourname.github.io/employee-portal/" required>
+                </div>
+                <div class="admin-db-actions">
+                  <button type="submit" class="btn btn-primary btn-sm" id="btnSavePushConfig" data-i18n="admin_push_save">
+                    💾 บันทึกการตั้งค่า OneSignal
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnTestPush" onclick="runTestPush()" data-i18n="admin_push_test">
+                    📣 ทดสอบส่ง Push
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="admin-db-section" style="margin-top: 1.25rem;">
+              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <h4 class="admin-db-title" style="margin-bottom: 0;" data-i18n="admin_archive_title">
+                  🗄️ Auto-Archive Log เก่า (LoginLog &amp; LogAdmin)
+                </h4>
+                <span id="archiveTriggerBadge" class="badge badge-secondary" data-i18n="admin_archive_status_off">ยังไม่เปิด Auto-Archive</span>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;" data-i18n="admin_archive_desc">
+                ย้ายบันทึกที่เก่าเกินกำหนดไปเก็บในชีต LoginLog_Archive และ LogAdmin_Archive ทุกวันที่ 1 เวลา 02:00 น. เพื่อให้ชีตหลักโหลดเร็ว
+              </p>
+              <div id="archiveLastInfo" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem; display: none;"></div>
+              <div class="admin-db-actions" style="align-items: center;">
+                <label for="archiveRetentionSelect" style="font-size: 0.85rem; font-weight: 600;" data-i18n="admin_archive_retention">เก็บข้อมูลล่าสุด:</label>
+                <select id="archiveRetentionSelect" class="form-control" style="width: auto; min-width: 130px; padding: 0.35rem 0.65rem; font-size: 0.85rem;">
+                  <option value="6" data-i18n="admin_archive_6m">6 เดือน</option>
+                  <option value="12" data-i18n="admin_archive_12m">12 เดือน</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnArchiveNow" onclick="runArchiveNow()" data-i18n="admin_archive_now">
+                  📦 Archive Log เก่าตอนนี้
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnToggleArchiveTrigger" onclick="toggleArchiveTrigger()" data-i18n="admin_archive_enable">
+                  ⏰ เปิด Auto-Archive รายเดือน
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
