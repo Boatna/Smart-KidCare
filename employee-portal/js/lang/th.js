@@ -1,10 +1,5 @@
 window.LANG_TH = {
-  portal_name: "Employee Portal",
-  admin_badge: "ADMIN",
-  lang_th: "ไทย",
-  lang_my: "မြန်မာ",
   lang_switch_title: "เปลี่ยนภาษา / ဘာသာစကားပြောင်းရန်",
-  footer_copyright: "© 2027 Employee Portal — Internal Enterprise Solutions. All rights reserved.",
 
   nav_news: "ข่าวสารและประกาศ",
   nav_news_short: "หน้าหลัก",
@@ -83,9 +78,6 @@ window.LANG_TH = {
   news_empty_title: "ไม่พบข่าวสารที่ค้นหา",
   news_empty_desc: "ลองเปลี่ยนคำค้นหาหรือตัวกรองหมวดหมู่อีกครั้ง",
   news_fetch_error: "ไม่สามารถดึงข้อมูลข่าวสารได้",
-  news_modal_title: "รายละเอียดข่าว",
-  news_modal_category: "หมวดหมู่",
-  news_modal_date: "วันที่",
   news_modal_link: "เปิดลิงก์ที่เกี่ยวข้อง ↗",
   news_pagination_summary: "แสดง {start}–{end} จาก {total} ข่าวสาร",
   news_pagination_aria: "ตัวแบ่งหน้าข่าวสาร",
@@ -227,8 +219,6 @@ window.LANG_TH = {
   admin_news_img_url_hide: "▲ ซ่อนการระบุ URL รูปภาพ",
   admin_news_publish_date: "วันที่เผยแพร่",
   admin_news_url: "ลิงก์เพิ่มเติม (ถ้ามี)",
-  admin_bilingual_badge_th: "🇹🇭 ภาษาไทย (ค่าเริ่มต้น)",
-  admin_bilingual_badge_my: "🇲🇲 ภาษาพม่า (Myanmar)",
   admin_bilingual_hint: "กรอกข้อมูลทั้ง 2 ภาษาเพื่อให้พนักงานสามารถกดสลับดูภาษาไทยและพม่าได้",
 
   admin_videos_title: "จัดการลิงก์วิดีโอ YouTube (3 ช่อง)",
@@ -348,5 +338,88 @@ window.LANG_TH = {
   admin_adminlogs_col_detail: "รายละเอียด (Detail)",
   admin_page_info: "หน้า {current} จาก {total}",
   admin_page_prev: "« ก่อนหน้า",
-  admin_page_next: "ถัดไป »"
+  admin_page_next: "ถัดไป »",
+
+  nav_guide: "คู่มือการใช้งานและข้อปฏิบัติ",
+  guide_modal_title: "คู่มือการใช้งาน ข้อปฏิบัติ และข้อห้าม",
+  guide_modal_subtitle_consent: "กรุณาอ่านรายละเอียดก่อนเริ่มใช้งานครั้งแรก (กดยืนยันเพียง 1 ครั้งต่อบัญชี)",
+  guide_modal_subtitle_user: "สรุปวิธีใช้งานระบบ ข้อปฏิบัติ และข้อห้ามสำหรับพนักงานทั่วไป",
+  guide_modal_subtitle_admin: "คู่มือการจัดการระบบ ข้อปฏิบัติ และข้อห้ามสำหรับผู้ดูแลระบบ (Admin) และพนักงาน",
+  guide_role_badge_user: "👤 สำหรับพนักงานทั่วไป",
+  guide_role_badge_admin: "🛠️ ผู้ดูแลระบบ (Admin)",
+  guide_tab_user: "👤 คู่มือพนักงานทั่วไป",
+  guide_tab_rules: "⚖️ ข้อปฏิบัติและข้อห้าม",
+  guide_tab_user_rules: "⚖️ ข้อปฏิบัติ (พนักงาน)",
+  guide_tab_admin: "🛠️ คู่มือแอดมิน (Admin)",
+  guide_tab_admin_rules: "🛡️ ข้อปฏิบัติและข้อห้าม (Admin)",
+  guide_admin_rules_intro: "แนวทางปฏิบัติและข้อห้ามสำคัญระดับผู้ดูแลระบบ เพื่อความปลอดภัยของข้อมูล เสถียรภาพของ Google Sheets และ Google Apps Script",
+  guide_user_intro: "พอร์ทัลบริการพนักงานภายในองค์กร สำหรับติดตามข่าวสาร เปิดระบบงานตามสิทธิ์แผนก และแจ้งปัญหาการใช้งาน",
+  guide_user_s1_title: "1. การเข้าสู่ระบบและความปลอดภัย",
+  guide_user_s1_items: [
+    "เข้าสู่ระบบด้วยรหัสพนักงาน (Employee ID) และรหัส PIN 4 หลัก",
+    "หากใส่ PIN ผิดครบ 5 ครั้ง บัญชีจะถูกล็อก 15 นาที (ติดต่อ Admin เพื่อปลดล็อกได้)",
+    "Session มีอายุ 12 ชั่วโมง กรุณาออกจากระบบทุกครั้งหลังใช้งานบนเครื่องส่วนกลาง"
+  ],
+  guide_user_s2_title: "2. ข่าวสาร ระบบงาน และการติดต่อสอบถาม",
+  guide_user_s2_items: [
+    "หน้าแรกแสดงข่าวเด่น ข่าวตามหมวดหมู่ และคลิปวิดีโอแนะนำ 3 ช่อง",
+    "หน้าระบบและแอปพลิเคชัน แสดงเฉพาะระบบที่เปิดใช้งานและตรงกับสิทธิ์แผนกของคุณ",
+    "หน้าแจ้งปัญหา จะผูกกับรหัสพนักงานของคุณอัตโนมัติ (จำกัดการส่ง 5 ครั้ง / 10 นาที)"
+  ],
+  guide_user_s3_title: "3. ภาษา การติดตั้งแอป (PWA) และการแจ้งเตือน",
+  guide_user_s3_items: [
+    "กดปุ่ม ไทย / မြန်မာ มุมขวาบน (หรือในหน้าต่างคู่มือนี้) เพื่อสลับภาษาได้ตลอดเวลา",
+    "กดปุ่มกระดิ่ง 🔔 เพื่อเปิดรับแจ้งเตือนข่าวใหม่ (บน iPhone/iPad ต้องเพิ่มลงหน้าจอโฮมผ่าน Safari ก่อน)",
+    "สามารถติดตั้งเป็นแอปบนมือถือหรือคอมพิวเตอร์ได้จากปุ่ม 'ติดตั้งแอปบนเครื่อง' ในเมนูด้านข้าง"
+  ],
+  guide_rules_user_do_title: "✅ ข้อปฏิบัติสำหรับผู้ใช้งาน",
+  guide_rules_user_do: [
+    "เก็บรักษา PIN 4 หลักเป็นความลับ และแจ้ง Admin เปลี่ยนทันทีหากสงสัยว่ามีผู้อื่นรู้",
+    "ออกจากระบบทุกครั้งเมื่อเลิกใช้งานบนคอมพิวเตอร์หรือแท็บเล็ตส่วนกลาง",
+    "ระบุข้อมูลจริงและรายละเอียดที่ชัดเจนเมื่อแจ้งปัญหาในหน้าติดต่อสอบถาม"
+  ],
+  guide_rules_user_dont_title: "❌ ข้อห้ามสำหรับผู้ใช้งาน",
+  guide_rules_user_dont: [
+    "ห้ามบอก แชร์ หรือจดรหัส PIN ไว้ให้ผู้อื่นใช้งานแทนเด็ดขาด",
+    "ห้ามทดลองสุ่มเดา PIN ของบัญชีผู้อื่น (ระบบบันทึกประวัติการ Login และแจ้งเตือน Admin)",
+    "ห้ามส่งสแปม ข้อความเท็จ หรือเผยแพร่ข้อมูลภายในองค์กรออกสู่ภายนอก"
+  ],
+  guide_rules_admin_do_title: "✅ ข้อปฏิบัติเพิ่มเติมสำหรับ Admin & ผู้ดูแลข้อมูล",
+  guide_rules_admin_do: [
+    "เพิ่ม/แก้ไขข่าว แอป ผู้ใช้ และเปลี่ยน PIN ผ่าน Admin Panel เพื่อให้ระบบล้าง Cache และบันทึก LogAdmin อัตโนมัติ",
+    "ตรวจสอบชื่อแผนก (Department) และสิทธิ์ AllowedDepartments ให้ตรงกันเสมอ",
+    "เปิด Auto-Archive Log รายเดือน และตั้ง Format คอลัมน์ EmployeeID เป็น Plain Text (@) ใน Google Sheets"
+  ],
+  guide_rules_admin_dont_title: "❌ ข้อห้ามสำคัญสำหรับ Admin & Google Sheets / GAS",
+  guide_rules_admin_dont: [
+    "ห้ามลบหรือเปลี่ยนค่า PIN_PEPPER และ SESSION_SECRET ใน Script Properties หลังเปิดใช้งาน (มิฉะนั้นทุกคนจะ Login ไม่ได้)",
+    "ห้ามลบหรือเปลี่ยนชื่อ Header สำคัญ (EmployeeID, PIN, Status, ID) ในแถวที่ 1 ของชีต",
+    "ห้ามเปลี่ยนโฟลเดอร์รูปข่าวใน Google Drive เป็น Private และห้ามเปิด ALLOW_SEED=true ค้างไว้ใน Production"
+  ],
+  guide_admin_intro: "ส่วนควบคุมสำหรับผู้ดูแลระบบที่มีสิทธิ์ Active ในชีต Admin (ทุกคำสั่งตรวจสอบ Token และบันทึกลง LogAdmin)",
+  guide_admin_s1_title: "1. จัดการข่าวสาร วิดีโอ และรูปภาพ",
+  guide_admin_s1_items: [
+    "รองรับข้อมูล 2 ภาษา (ไทย/พม่า) และอัปโหลดรูปภาพเข้า Google Drive อัตโนมัติ",
+    "การสร้างข่าวใหม่สถานะ Active จะส่ง Push Notification แจ้งพนักงานอัตโนมัติ (เมื่อตั้งค่า OneSignal แล้ว)",
+    "จัดการคลิป YouTube 3 ช่องได้จากแท็บ วิดีโอ YouTube หรือปุ่มแก้ไขบนหน้าแรก"
+  ],
+  guide_admin_s2_title: "2. จัดการแอปพลิเคชัน สิทธิ์แผนก และผู้ใช้งาน",
+  guide_admin_s2_items: [
+    "กำหนดสิทธิ์การเข้าถึงแอปตามแผนกได้ทั้งแบบรายแอปและแบบตาราง Matrix",
+    "สามารถเพิ่ม/แก้ไขผู้ใช้ กำหนดสิทธิ์ Admin เปลี่ยน PIN (🔑) และปลดล็อกบัญชีที่โดนล็อก (🔓) ได้ทันที",
+    "ปิดการใช้งานบัญชี (Inactive) เพื่อถอนสิทธิ์ Admin และตัดสิทธิ์ Token เก่าได้ทันที"
+  ],
+  guide_admin_s3_title: "3. การบำรุงรักษาระบบ (Database, OneSignal, Archive)",
+  guide_admin_s3_items: [
+    "ใช้ Ensure Sheets / Migrate Schema เมื่ออัปเดตโครงสร้างชีต และตั้งค่า OneSignal ในแท็บภาพรวม",
+    "ใช้งาน Auto-Archive Log เก่า (6 หรือ 12 เดือน) เพื่อลดขนาด LoginLog และ LogAdmin",
+    "ทุกครั้งที่แก้ไข backend/Code.gs ต้อง Deploy เป็น New version ใน Google Apps Script เสมอ"
+  ],
+  guide_consent_checkbox: "ข้าพเจ้าได้อ่านและเข้าใจคู่มือการใช้งาน ข้อปฏิบัติ และข้อห้ามเรียบร้อยแล้ว และตกลงปฏิบัติตาม",
+  guide_consent_submit: "ยินยอมและเริ่มใช้งาน",
+  guide_consent_saving: "กำลังบันทึก...",
+  guide_consent_warn: "กรุณาติ๊กช่องรับทราบและยินยอมก่อนเริ่มใช้งาน",
+  guide_consent_success: "บันทึกการยินยอมเรียบร้อยแล้ว ยินดีต้อนรับเข้าสู่ระบบ",
+  guide_consent_already: "✅ คุณได้กดรับทราบและยินยอมแล้วเมื่อ {date}",
+  guide_consent_logout: "ออกจากระบบ"
 };

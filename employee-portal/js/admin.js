@@ -353,10 +353,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("newsDetailMy").value = item.detailMy || "";
 
     if (item.imageUrl && item.imageUrl.trim() !== "") {
-      const displayUrl = Utils.formatDriveImageUrl(item.imageUrl);
-      if (newsPreviewImg) {
+      const safeImg = Utils.safeUrl(item.imageUrl);
+      const cleanImg = (safeImg && safeImg !== "#") ? safeImg : "";
+      const displayUrl = Utils.formatDriveImageUrl(cleanImg);
+      if (newsPreviewImg && displayUrl) {
         newsPreviewImg.dataset.triedThumbnail = "";
-        newsPreviewImg.onerror = () => Utils.handleImageError(newsPreviewImg, item.imageUrl);
+        newsPreviewImg.onerror = () => Utils.handleImageError(newsPreviewImg, cleanImg);
         newsPreviewImg.src = displayUrl;
       }
       if (previewFileName) previewFileName.innerText = tr("admin_news_img_current", "รูปภาพปัจจุบัน");
@@ -397,6 +399,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
           if (uploadRes && uploadRes.success && uploadRes.imageUrl) {
             finalImageUrl = uploadRes.imageUrl;
+            if (newsImageUrlInput) newsImageUrlInput.value = finalImageUrl;
+            selectedNewsImageFile = null;
+            if (newsImageFileInput) newsImageFileInput.value = "";
+            if (previewUploadStatus) {
+              previewUploadStatus.className = "preview-status badge badge-success";
+              previewUploadStatus.innerText = tr("admin_news_img_in_use", "รูปที่กำลังใช้งาน");
+            }
           } else {
             Utils.showToast(uploadRes ? uploadRes.message : "อัปโหลดรูปลง Google Drive ไม่สำเร็จ", "danger");
             if (submitBtn) {
@@ -745,6 +754,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const seq = ++appModalSeq;
     appDeptDirty = false;
+    if (newCustomDeptInput) newCustomDeptInput.value = "";
     document.getElementById("appModalTitle").innerText = tr("admin_apps_modal_edit", "แก้ไขข้อมูลแอปพลิเคชัน");
     document.getElementById("appId").value = item.id;
     document.getElementById("appName").value = item.appName || "";
@@ -1075,7 +1085,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
           <td><strong>${Utils.escapeHtml(user.employeeId)}</strong></td>
-          <td>${Utils.escapeHtml(user.name)}${isAdminBadge}</td>
+          <td><div><span>${Utils.escapeHtml(user.name)}</span>${isAdminBadge}</div></td>
           <td><span class="badge badge-secondary">${Utils.escapeHtml(user.department || '-')}</span></td>
           <td>${Utils.escapeHtml(user.position || '-')}</td>
           <td><span class="badge badge-info" style="font-size: 0.8rem;">${Utils.escapeHtml(user.plant || '-')}</span></td>
@@ -1311,7 +1321,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return `
         <tr class="animate-fade-in" style="animation-delay: ${delay}s;">
           <td><strong>${Utils.escapeHtml(req.id)}</strong></td>
-          <td>${Utils.escapeHtml(req.employeeId)}<br><small>${Utils.escapeHtml(req.name)}</small></td>
+          <td><div><strong>${Utils.escapeHtml(req.employeeId)}</strong><br><small>${Utils.escapeHtml(req.name)}</small></div></td>
           <td><strong>${Utils.escapeHtml(req.topic)}</strong></td>
           <td style="max-width: 250px;"><small>${Utils.escapeHtml(req.detail)}</small></td>
           <td>${Utils.escapeHtml(Utils.formatDateTime(req.createdDate))}</td>
@@ -1683,7 +1693,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (saveBtn) {
         saveBtn.disabled = false;
         saveBtn.innerHTML = originalBtnHtml;
-        saveBtn.textContent = tr("admin_videos_save", "💾 บันทึกการเปลี่ยนแปลง");
+        if (typeof I18n !== "undefined" && saveBtn.dataset.i18n) {
+          saveBtn.textContent = I18n.t(saveBtn.dataset.i18n);
+        }
       }
     }
   };
@@ -1826,7 +1838,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = origHtml;
-          btn.textContent = tr("admin_push_save", "💾 บันทึกการตั้งค่า OneSignal");
+          if (typeof I18n !== "undefined" && btn.dataset.i18n) {
+            btn.textContent = I18n.t(btn.dataset.i18n);
+          }
         }
       }
     });

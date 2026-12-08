@@ -1,10 +1,5 @@
 window.LANG_MY = {
-  portal_name: "Employee Portal",
-  admin_badge: "ADMIN",
-  lang_th: "ไทย",
-  lang_my: "မြန်မာ",
   lang_switch_title: "ဘာသာစကားပြောင်းရန် / เปลี่ยนภาษา",
-  footer_copyright: "© 2027 Employee Portal — Internal Enterprise Solutions. All rights reserved.",
 
   nav_news: "သတင်းနှင့် ကြေညာချက်များ",
   nav_news_short: "ပင်မ",
@@ -13,7 +8,7 @@ window.LANG_MY = {
   nav_contact: "ဆက်သွယ်ရန် / ပြဿနာတိုင်ကြားရန်",
   nav_contact_short: "ဆက်သွယ်ရန်",
   nav_regulations: "အလုပ်စည်းမျဉ်းစည်းကမ်းများ",
-  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/bwt-regulations/#p=1",
+  nav_regulations_url: "https://online.fliphtml5.com/ujfvl/BWT_Work_Rules_Burmese/#p=1",
   nav_admin: "စီမံခန့်ခွဲသူ စာမျက်နှာ",
   nav_admin_short: "Admin",
   nav_admin_pill: "⚙️ Admin Panel",
@@ -83,9 +78,6 @@ window.LANG_MY = {
   news_empty_title: "ရှာဖွေသော သတင်းမတွေ့ရှိပါ",
   news_empty_desc: "ရှာဖွေမှုစကားလုံး သို့မဟုတ် အမျိုးအစားကို ပြောင်းလဲကြည့်ပါ",
   news_fetch_error: "သတင်းအချက်အလက်များ ဖတ်ယူ၍မရပါ",
-  news_modal_title: "သတင်းအသေးစိတ်",
-  news_modal_category: "အမျိုးအစား",
-  news_modal_date: "ရက်စွဲ",
   news_modal_link: "သက်ဆိုင်ရာလင့်ခ် ဖွင့်ရန် ↗",
   news_pagination_summary: "သတင်း {total} ခုအနက် {start}–{end} ပြသနေသည်",
   news_pagination_aria: "သတင်းစာမျက်နှာခွဲခြင်း",
@@ -227,8 +219,6 @@ window.LANG_MY = {
   admin_news_img_url_hide: "▲ URL ထည့်သွင်းမှု ဖျောက်ရန်",
   admin_news_publish_date: "ထုတ်ပြန်သည့်ရက်စွဲ",
   admin_news_url: "ထပ်ဆောင်းလင့်ခ် (ရှိလျှင်)",
-  admin_bilingual_badge_th: "🇹🇭 ထိုင်းဘာသာ (မူရင်း)",
-  admin_bilingual_badge_my: "🇲🇲 မြန်မာဘာသာ (Myanmar)",
   admin_bilingual_hint: "ဝန်ထမ်းများ ဘာသာစကား ၂ မျိုးဖြင့် ပြောင်းလဲကြည့်ရှုနိုင်ရန် ထိုင်းနှင့် မြန်မာ ၂ ဘာသာလုံး ဖြည့်သွင်းပါ",
 
   admin_videos_title: "YouTube ဗီဒီယိုလင့်ခ် ၃ ခု စီမံရန်",
@@ -348,5 +338,88 @@ window.LANG_MY = {
   admin_adminlogs_col_detail: "အသေးစိတ် (Detail)",
   admin_page_info: "စာမျက်နှာ {current} / {total}",
   admin_page_prev: "« ယခင်",
-  admin_page_next: "နောက် »"
+  admin_page_next: "နောက် »",
+
+  nav_guide: "အသုံးပြုနည်းလမ်းညွှန်နှင့် စည်းကမ်းချက်များ",
+  guide_modal_title: "အသုံးပြုနည်းလမ်းညွှန်၊ လိုက်နာရန်နှင့် တားမြစ်ချက်များ",
+  guide_modal_subtitle_consent: "စတင်အသုံးမပြုမီ အောက်ပါအချက်အလက်များကို ဖတ်ရှုပြီး သဘောတူညီချက်ကို ၁ ကြိမ် အတည်ပြုပါ",
+  guide_modal_subtitle_user: "ဝန်ထမ်းများအတွက် စနစ်အသုံးပြုပုံ၊ လိုက်နာရန်နှင့် တားမြစ်ချက်များ",
+  guide_modal_subtitle_admin: "စီမံခန့်ခွဲသူ (Admin) နှင့် ဝန်ထမ်းများအတွက် စနစ်အသုံးပြုပုံနှင့် စည်းကမ်းချက်များ",
+  guide_role_badge_user: "👤 အထွေထွေဝန်ထမ်း",
+  guide_role_badge_admin: "🛠️ စီမံခန့်ခွဲသူ (Admin)",
+  guide_tab_user: "👤 ဝန်ထမ်းလမ်းညွှန်",
+  guide_tab_rules: "⚖️ လိုက်နာရန်နှင့် တားမြစ်ချက်များ",
+  guide_tab_user_rules: "⚖️ လိုက်နာရန် (ဝန်ထမ်း)",
+  guide_tab_admin: "🛠️ Admin လမ်းညွှန်",
+  guide_tab_admin_rules: "🛡️ စည်းကမ်းချက်များ (Admin)",
+  guide_admin_rules_intro: "ဒေတာလုံခြုံရေးနှင့် Google Sheets / Google Apps Script တည်ငြိမ်မှုအတွက် စီမံခန့်ခွဲသူ (Admin) များ လိုက်နာရန်နှင့် ရှောင်ကြဉ်ရန်များ",
+  guide_user_intro: "ကုမ္ပဏီသတင်းများဖတ်ရှုရန်၊ ဌာနအလိုက်စနစ်များဖွင့်သုံးရန်နှင့် ပြဿနာတိုင်ကြားရန် ဝန်ထမ်းပေါ်တယ်",
+  guide_user_s1_title: "၁။ အကောင့်ဝင်ခြင်းနှင့် လုံခြုံရေး",
+  guide_user_s1_items: [
+    "ဝန်ထမ်းအမှတ် (Employee ID) နှင့် ဂဏန်း ၄ လုံး PIN ကုဒ်ဖြင့် အကောင့်ဝင်ပါ",
+    "PIN ကုဒ် ၅ ကြိမ်ဆက်တိုက် မှားယွင်းပါက အကောင့်ကို ၁၅ မိနစ် ပိတ်ဆို့ပါမည် (Admin ထံ ဆက်သွယ်၍ ပြန်ဖွင့်နိုင်ပါသည်)",
+    "Session သက်တမ်းမှာ ၁၂ နာရီဖြစ်ပြီး အများသုံးစက်များတွင် အသုံးပြုပြီးတိုင်း အကောင့်ထွက်ပါ"
+  ],
+  guide_user_s2_title: "၂။ သတင်းများ၊ စနစ်များနှင့် ဆက်သွယ်မေးမြန်းခြင်း",
+  guide_user_s2_items: [
+    "ပင်မစာမျက်နှာတွင် ထူးခြားသတင်းများ၊ အမျိုးအစားအလိုက်သတင်းများနှင့် YouTube ဗီဒီယို ၃ ခု ကြည့်ရှုနိုင်ပါသည်",
+    "စနစ်နှင့် အက်ပ်များ စာမျက်နှာတွင် သင့်ဌာနအတွက် ခွင့်ပြုထားသော စနစ်များကိုသာ ပြသပေးပါမည်",
+    "ပြဿနာတိုင်ကြားခြင်းသည် သင့်ဝန်ထမ်းအမှတ်နှင့် ချိတ်ဆက်ထားပြီး ၁၀ မိနစ်လျှင် ၅ ကြိမ်အထိ ပေးပို့နိုင်ပါသည်"
+  ],
+  guide_user_s3_title: "၃။ ဘာသာစကား၊ အက်ပ်ထည့်သွင်းခြင်းနှင့် အကြောင်းကြားချက်",
+  guide_user_s3_items: [
+    "ညာဘက်အပေါ် (သို့မဟုတ် ဤလမ်းညွှန်ဝင်းဒိုး) ရှိ ไทย / မြန်မာ ခလုတ်ဖြင့် ဘာသာစကားကို အချိန်မရွေး ပြောင်းလဲနိုင်ပါသည်",
+    "ခေါင်းလောင်း 🔔 ခလုတ်ကိုနှိပ်၍ သတင်းအသစ် အကြောင်းကြားချက် ဖွင့်နိုင်ပါသည် (iPhone/iPad တွင် Safari မှ Home Screen သို့ အရင်ထည့်ပါ)",
+    "ဘေးမီနူးရှိ 'စက်ထဲသို့ အက်ပ်ထည့်သွင်းရန်' ခလုတ်မှတစ်ဆင့် App အဖြစ် ထည့်သွင်းအသုံးပြုနိုင်ပါသည်"
+  ],
+  guide_rules_user_do_title: "✅ အသုံးပြုသူများ လိုက်နာရန်အချက်များ",
+  guide_rules_user_do: [
+    "PIN ကုဒ် ၄ လုံးကို လျှို့ဝှက်ထားပါ။ အခြားသူသိရှိသွားသည်ဟု သံသယရှိပါက Admin ထံ ချက်ချင်းပြောင်းလဲခိုင်းပါ",
+    "အများသုံးကွန်ပျူတာ သို့မဟုတ် တက်ဘလက်တွင် အသုံးပြုပြီးတိုင်း အကောင့်ထွက် (Logout) လုပ်ပါ",
+    "ပြဿနာတိုင်ကြားသည့်အခါ အချက်အလက်အမှန်နှင့် အသေးစိတ်အကြောင်းအရာကို တိကျစွာဖြည့်သွင်းပါ"
+  ],
+  guide_rules_user_dont_title: "❌ အသုံးပြုသူများ ရှောင်ကြဉ်ရန်/တားမြစ်ချက်များ",
+  guide_rules_user_dont: [
+    "မိမိ၏ PIN ကုဒ်ကို အခြားသူအား ပြောပြခြင်း၊ မျှဝေခြင်း သို့မဟုတ် ရေးမှတ်ချန်ထားခြင်း မပြုရ",
+    "အခြားဝန်ထမ်း၏ PIN ကုဒ်ကို ခန့်မှန်းဝင်ရောက်ခြင်း မပြုရ (စနစ်က LoginLog တွင် မှတ်တမ်းတင်ပြီး Admin ထံ သတိပေးပါမည်)",
+    "Spam ပေးပို့ခြင်း၊ မမှန်မကန်တိုင်ကြားခြင်း သို့မဟုတ် ကုမ္ပဏီအတွင်းပိုင်း အချက်အလက်များကို ပြင်ပသို့ မျှဝေခြင်း မပြုရ"
+  ],
+  guide_rules_admin_do_title: "✅ Admin နှင့် စနစ်ထိန်းသိမ်းသူများ လိုက်နာရန်",
+  guide_rules_admin_do: [
+    "သတင်း၊ အက်ပ်၊ ဝန်ထမ်းနှင့် PIN ပြောင်းလဲမှုများကို Admin Panel မှတစ်ဆင့်သာ ပြုလုပ်ပါ (Cache ရှင်းပေးပြီး LogAdmin တွင် မှတ်တမ်းတင်ပေးသည်)",
+    "ဌာနအမည် (Department) နှင့် AllowedDepartments စာလုံးပေါင်း ကိုက်ညီမှုရှိမရှိ အမြဲစစ်ဆေးပါ",
+    "လစဉ် Auto-Archive Log ကို ဖွင့်ထားပြီး Google Sheets တွင် EmployeeID ကော်လံကို Plain Text (@) အဖြစ် သတ်မှတ်ပါ"
+  ],
+  guide_rules_admin_dont_title: "❌ Admin နှင့် Google Sheets / GAS ဆိုင်ရာ အရေးကြီးတားမြစ်ချက်များ",
+  guide_rules_admin_dont: [
+    "အသုံးပြုနေစဉ် Script Properties ထဲရှိ PIN_PEPPER နှင့် SESSION_SECRET ကို လုံးဝ မဖျက်/မပြောင်းပါနှင့် (အားလုံး Login ဝင်မရဖြစ်ပါမည်)",
+    "Google Sheets ပထမတန်းရှိ အရေးကြီး Header များ (EmployeeID, PIN, Status, ID) ကို မဖျက်/မပြောင်းပါနှင့်",
+    "Google Drive ထဲရှိ သတင်းပုံဖိုဒါကို Private မပြောင်းပါနှင့်။ Production တွင် ALLOW_SEED=true ကို ဖွင့်မထားပါနှင့်"
+  ],
+  guide_admin_intro: "Admin Sheet တွင် Active ဖြစ်သော စီမံခန့်ခွဲသူများအတွက် လမ်းညွှန် (လုပ်ဆောင်ချက်တိုင်းကို LogAdmin တွင် မှတ်တမ်းတင်သည်)",
+  guide_admin_s1_title: "၁။ သတင်း၊ ဗီဒီယိုနှင့် ဓာတ်ပုံများ စီမံခန့်ခွဲခြင်း",
+  guide_admin_s1_items: [
+    "ထိုင်း/မြန်မာ ၂ ဘာသာဖြင့် သတင်းထည့်နိုင်ပြီး ဓာတ်ပုံများကို Google Drive သို့ အလိုအလျောက် သိမ်းဆည်းပေးသည်",
+    "သတင်းအသစ်ကို Active အဖြစ် သိမ်းဆည်းပါက OneSignal Push Notification အလိုအလျောက် ပေးပို့ပါမည်",
+    "YouTube ဗီဒီယို ၃ ခုကို Admin Panel သို့မဟုတ် ပင်မစာမျက်နှာမှ ပြင်ဆင်နိုင်ပါသည်"
+  ],
+  guide_admin_s2_title: "၂။ အက်ပ်များ၊ ဌာနအလိုက် ဝင်ခွင့်နှင့် ဝန်ထမ်းစီမံခြင်း",
+  guide_admin_s2_items: [
+    "အက်ပ်တစ်ခုချင်းစီ သို့မဟုတ် Matrix ဇယားမှတစ်ဆင့် ဌာနအလိုက် ဝင်ခွင့်သတ်မှတ်နိုင်ပါသည်",
+    "ဝန်ထမ်းအသစ်ထည့်ခြင်း၊ Admin ခွင့်ပြုခြင်း၊ PIN ပြောင်းခြင်း (🔑) နှင့် Login ပိတ်ဆို့မှုဖွင့်ပေးခြင်း (🔓) ပြုလုပ်နိုင်သည်",
+    "အကောင့်ပိတ်ခြင်း (Inactive) ပြုလုပ်ပါက Admin ခွင့်ပြုချက်နှင့် လက်ရှိ Session Token ကို ချက်ချင်း ရုပ်သိမ်းပါမည်"
+  ],
+  guide_admin_s3_title: "၃။ စနစ်ပြုပြင်ထိန်းသိမ်းခြင်း (Database, OneSignal, Archive)",
+  guide_admin_s3_items: [
+    "Sheet တည်ဆောက်ပုံစစ်ဆေးရန် Ensure Sheets / Migrate Schema ကိုသုံးပြီး Overview တွင် OneSignal ဆက်တင်သိမ်းဆည်းပါ",
+    "LoginLog နှင့် LogAdmin မြန်ဆန်စေရန် Auto-Archive Log (၆ လ သို့မဟုတ် ၁၂ လ) ကို အသုံးပြုပါ",
+    "backend/Code.gs ကို ပြင်ဆင်ပြီးတိုင်း Google Apps Script တွင် New version အဖြစ် Deploy ပြန်လုပ်ပါ"
+  ],
+  guide_consent_checkbox: "အသုံးပြုနည်းလမ်းညွှန်၊ လိုက်နာရန်နှင့် တားမြစ်ချက်များကို ဖတ်ရှုနားလည်ပြီး လိုက်နာရန် သဘောတူပါသည်",
+  guide_consent_submit: "သဘောတူပြီး စတင်အသုံးပြုရန်",
+  guide_consent_saving: "သိမ်းဆည်းနေပါသည်...",
+  guide_consent_warn: "စတင်အသုံးမပြုမီ သဘောတူညီချက် အကွက်ကို အမှန်ခြစ်ပေးပါ",
+  guide_consent_success: "သဘောတူညီချက်ကို သိမ်းဆည်းပြီးပါပြီ။ စနစ်မှ ကြိုဆိုပါသည်",
+  guide_consent_already: "✅ {date} တွင် ဖတ်ရှုသဘောတူညီပြီး ဖြစ်ပါသည်",
+  guide_consent_logout: "အကောင့်ထွက်ရန်"
 };

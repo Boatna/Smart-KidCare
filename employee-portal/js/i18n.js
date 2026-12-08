@@ -23,7 +23,7 @@ const I18n = (function () {
     const fallback = (typeof window.LANG_TH === "object" && window.LANG_TH) || {};
     let val = current[key] !== undefined ? current[key] : fallback[key];
     if (val === undefined) return key;
-    if (Array.isArray(val)) return val;
+    if (Array.isArray(val) || typeof val === "number") return val;
     let str = String(val);
     if (vars && typeof vars === "object") {
       Object.keys(vars).forEach((k) => {

@@ -57,8 +57,9 @@ const Utils = (function() {
   }
 
   function safeUrl(url) {
-    const s = String(url || "").trim();
+    const s = String(url || "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
     if (!s) return "";
+    if (s.startsWith("//")) return "#";
     const m = s.match(/^([a-z][a-z0-9+.\-]*):/i);
     if (m && ["http", "https"].indexOf(m[1].toLowerCase()) === -1) return "#";
     return s;
@@ -71,7 +72,8 @@ const Utils = (function() {
     const day = String(d.getDate()).padStart(2, "0");
     const defaultMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
     const monthNames = (typeof I18n !== "undefined" && Array.isArray(I18n.t("months_short"))) ? I18n.t("months_short") : defaultMonths;
-    const eraOffset = (typeof I18n !== "undefined" && typeof I18n.t("date_era_offset") === "number") ? I18n.t("date_era_offset") : 543;
+    const eraRaw = (typeof I18n !== "undefined") ? I18n.t("date_era_offset") : 543;
+    const eraOffset = (typeof eraRaw === "number" || /^\d+$/.test(String(eraRaw))) ? Number(eraRaw) : 543;
     const month = monthNames[d.getMonth()] || "";
     const year = d.getFullYear() + eraOffset;
     return `${day} ${month} ${year}`;
@@ -84,7 +86,8 @@ const Utils = (function() {
     const day = String(d.getDate()).padStart(2, "0");
     const defaultMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
     const monthNames = (typeof I18n !== "undefined" && Array.isArray(I18n.t("months_short"))) ? I18n.t("months_short") : defaultMonths;
-    const eraOffset = (typeof I18n !== "undefined" && typeof I18n.t("date_era_offset") === "number") ? I18n.t("date_era_offset") : 543;
+    const eraRaw = (typeof I18n !== "undefined") ? I18n.t("date_era_offset") : 543;
+    const eraOffset = (typeof eraRaw === "number" || /^\d+$/.test(String(eraRaw))) ? Number(eraRaw) : 543;
     const timeSuffix = (typeof I18n !== "undefined") ? I18n.t("time_suffix") : "น.";
     const month = monthNames[d.getMonth()] || "";
     const year = d.getFullYear() + eraOffset;
@@ -107,7 +110,7 @@ const Utils = (function() {
     if (!url) return "";
     const str = String(url).trim();
     if (/^[a-zA-Z0-9_-]{11}$/.test(str)) return str;
-    const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|shorts\/)|youtu\.be\/)([^"&?\/\s]{11})/i;
+    const regExp = /(?:(?:youtube\.com|youtube-nocookie\.com)\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|(?:shorts|live)\/)|youtu\.be\/)([^"&?\/\s]{11})/i;
     const match = str.match(regExp);
     return (match && match[1]) ? match[1] : "";
   }
@@ -115,11 +118,6 @@ const Utils = (function() {
   function getYouTubeEmbedUrl(url) {
     const id = extractYouTubeId(url);
     return id ? `https://www.youtube.com/embed/${id}?rel=0` : "";
-  }
-
-  function getYouTubeThumbnail(url, quality = "hqdefault") {
-    const id = extractYouTubeId(url);
-    return id ? `https://img.youtube.com/vi/${id}/${quality}.jpg` : "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80";
   }
 
   // ==============================================================================
@@ -286,22 +284,6 @@ const Utils = (function() {
     return html;
   }
 
-  function renderStatsSkeletons(count = 4) {
-    let html = "";
-    for (let i = 0; i < count; i++) {
-      html += `
-        <div class="skeleton-stat-card animate-fade-in" style="animation-delay: ${i * 0.06}s">
-          <div style="flex: 1;">
-            <div class="skeleton" style="width: 100px; height: 14px; margin-bottom: 0.6rem;"></div>
-            <div class="skeleton" style="width: 60px; height: 2rem;"></div>
-          </div>
-          <div class="skeleton" style="width: 48px; height: 48px; border-radius: var(--radius-md);"></div>
-        </div>
-      `;
-    }
-    return html;
-  }
-
   function renderTableSkeletons(rows = 5, cols = 6) {
     let html = "";
     for (let r = 0; r < rows; r++) {
@@ -390,6 +372,9 @@ const Utils = (function() {
 
   function dismissToast(toast) {
     if (!toast || !toast.parentElement) return;
+    toast.classList.remove("animate-slide-up");
+    toast.style.animation = "none";
+    void toast.offsetWidth;
     toast.style.opacity = "0";
     toast.style.transform = "translateX(100%) scale(0.9)";
     setTimeout(() => {
@@ -414,13 +399,15 @@ const Utils = (function() {
   function initModals() {
     document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) {
+        if (e.target === backdrop && backdrop.dataset.locked !== "true") {
           closeModal(backdrop.id);
         }
       });
       const closeBtns = backdrop.querySelectorAll(".modal-close, [data-dismiss='modal']");
       closeBtns.forEach(btn => {
-        btn.addEventListener("click", () => closeModal(backdrop.id));
+        btn.addEventListener("click", () => {
+          if (backdrop.dataset.locked !== "true") closeModal(backdrop.id);
+        });
       });
     });
 
@@ -431,6 +418,7 @@ const Utils = (function() {
         const openModals = document.querySelectorAll(".modal-backdrop.show");
         if (openModals.length > 0) {
           const topModal = openModals[openModals.length - 1];
+          if (topModal.dataset.locked === "true") return;
           closeModal(topModal.id);
         }
       });
@@ -576,13 +564,11 @@ const Utils = (function() {
     isToday,
     extractYouTubeId,
     getYouTubeEmbedUrl,
-    getYouTubeThumbnail,
     formatDriveImageUrl,
     handleImageError,
     compressImage,
     renderNewsSkeletons,
     renderAppsSkeletons,
-    renderStatsSkeletons,
     renderTableSkeletons,
     animateCounter,
     showToast,

@@ -56,7 +56,9 @@ document.addEventListener("DOMContentLoaded", () => {
     carouselTrack.innerHTML = carouselSlides.map((item, idx) => {
       const isTodayItem = Utils.isToday(item.publishDate);
       const rawImgUrl = item.imageUrl || "";
-      const imgUrl = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
+      const safeRawImg = Utils.safeUrl(rawImgUrl);
+      const cleanImgInput = (safeRawImg && safeRawImg !== "#") ? safeRawImg : "";
+      const imgUrl = Utils.formatDriveImageUrl(cleanImgInput) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
       const catClass = getCategoryBadgeClass(item.category);
       const itemTitle = pick(item, "title", "titleMy");
       const itemDetail = pick(item, "detail", "detailMy");
@@ -244,8 +246,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (e) => {
     if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
     if (document.querySelector(".modal-backdrop.show")) return;
-    if (e.key === "ArrowLeft") prevSlide();
-    if (e.key === "ArrowRight") nextSlide();
+    if (e.key === "ArrowLeft") {
+      prevSlide();
+      startCarouselAutoPlay();
+    }
+    if (e.key === "ArrowRight") {
+      nextSlide();
+      startCarouselAutoPlay();
+    }
   });
 
   function openNewsFromQuery() {
@@ -384,7 +392,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     newsGrid.innerHTML = pageItems.map((item, index) => {
       const rawImgUrl = item.imageUrl || "";
-      const imgUrl = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
+      const safeRawImg = Utils.safeUrl(rawImgUrl);
+      const cleanImgInput = (safeRawImg && safeRawImg !== "#") ? safeRawImg : "";
+      const imgUrl = Utils.formatDriveImageUrl(cleanImgInput) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
       const catClass = getCategoryBadgeClass(item.category);
       const isTodayItem = Utils.isToday(item.publishDate);
       const delay = Math.min(index * 0.05, 0.4);
@@ -431,6 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showError(msg) {
+    if (carouselSection) carouselSection.style.display = "none";
     newsGrid.innerHTML = `
       <div class="empty-state animate-fade-in" style="grid-column: 1 / -1;">
         <div class="empty-state-icon">⚠️</div>
@@ -477,9 +488,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modalTitle) modalTitle.innerText = itemTitle;
     if (modalImage) {
       const rawImgUrl = item.imageUrl || "";
+      const safeRawImg = Utils.safeUrl(rawImgUrl);
+      const cleanImgInput = (safeRawImg && safeRawImg !== "#") ? safeRawImg : "";
       modalImage.dataset.triedThumbnail = "";
-      modalImage.onerror = () => Utils.handleImageError(modalImage, rawImgUrl);
-      modalImage.src = Utils.formatDriveImageUrl(rawImgUrl) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
+      modalImage.onerror = () => Utils.handleImageError(modalImage, cleanImgInput);
+      modalImage.src = Utils.formatDriveImageUrl(cleanImgInput) || "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80";
       modalImage.alt = itemTitle;
     }
     if (modalDate) modalDate.innerText = Utils.formatDate(item.publishDate);

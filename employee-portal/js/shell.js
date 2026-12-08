@@ -27,11 +27,8 @@
     grid: svg('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'),
     chat: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
     settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
-    calendar: svg('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
-    clock: svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
     file: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>'),
     book: svg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
-    wallet: svg('<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>'),
     menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
     install: svg('<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 21h14"/>'),
     logout: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>')
@@ -53,7 +50,7 @@
     const P = getPWA();
 
     const rawPage = (location.pathname.split("/").pop() || "").toLowerCase();
-    const page = (!rawPage || !rawPage.includes(".")) ? "index.html" : rawPage;
+    const page = !rawPage ? "index.html" : (rawPage.includes(".") ? rawPage : rawPage + ".html");
     const user = (A && A.getUser && A.getUser()) || null;
     const isAdmin = Boolean(A && A.isAdmin && A.isAdmin());
     const items = NAV_ITEMS.concat(isAdmin ? [ADMIN_ITEM] : []);
@@ -106,6 +103,7 @@
     aside.innerHTML =
       '<a class="sb-brand" href="index.html"><img src="assets/icons/app-icon.png" alt=""><span class="sb-brand-text">Employee Portal</span></a>' +
       '<ul class="sb-nav">' + items.map(linkHtml).join("") + EXTRA_ITEMS.map(linkHtml).join("") +
+      '<li><button type="button" class="sb-link" data-act="guide" data-i18n-title="nav_guide" title="' + esc(tr("nav_guide", "คู่มือการใช้งานและข้อปฏิบัติ")) + '">' + icon("file") + '<span class="sb-label" data-i18n="nav_guide">' + esc(tr("nav_guide", "คู่มือการใช้งานและข้อปฏิบัติ")) + "</span></button></li>" +
       (showInstall ? '<li><button type="button" class="sb-link" data-act="install" data-i18n-title="nav_install_pwa_full" title="' + esc(tr("nav_install_pwa_full", "ติดตั้งแอปบนเครื่อง")) + '">' + icon("install") + '<span class="sb-label" data-i18n="nav_install_pwa_full">' + esc(tr("nav_install_pwa_full", "ติดตั้งแอปบนเครื่อง")) + "</span></button></li>" : "") +
       "</ul>" +
       '<div class="sb-foot">' + userHtml + "</div>";
@@ -173,11 +171,53 @@
       setOpen(false);
       const authNow = getAuth();
       const pwaNow = getPWA();
+      if (btn.dataset.act === "guide" && typeof Onboarding !== "undefined") Onboarding.openGuide(false);
       if (btn.dataset.act === "logout" && authNow) authNow.logout();
       if (btn.dataset.act === "install" && pwaNow) pwaNow.promptInstall();
     });
 
+    mountGuideShortcuts(container);
     labelTables();
+  }
+
+  function mountGuideShortcuts(navContainer) {
+    const openFn = () => {
+      if (typeof Onboarding !== "undefined" && Onboarding.openGuide) {
+        Onboarding.openGuide(false);
+      }
+    };
+
+    if (navContainer && !document.getElementById("btnGuideNav")) {
+      const btn = document.createElement("button");
+      btn.id = "btnGuideNav";
+      btn.type = "button";
+      btn.className = "btn-notification-nav btn-guide-nav";
+      btn.setAttribute("data-i18n-title", "nav_guide");
+      btn.setAttribute("data-i18n-aria", "nav_guide");
+      btn.title = tr("nav_guide", "คู่มือการใช้งานและข้อปฏิบัติ");
+      btn.setAttribute("aria-label", tr("nav_guide", "คู่มือการใช้งานและข้อปฏิบัติ"));
+      btn.innerHTML = icon("book");
+      const notifBtn = document.getElementById("btnNotificationNav");
+      const navUser = document.getElementById("navUser");
+      const target = notifBtn || navUser;
+      if (target && target.parentNode === navContainer) {
+        navContainer.insertBefore(btn, target);
+      } else {
+        navContainer.appendChild(btn);
+      }
+      btn.addEventListener("click", openFn);
+    }
+
+    const footerWrap = document.querySelector(".footer .nav-container") || document.querySelector(".footer");
+    if (footerWrap && !document.getElementById("btnGuideFooter")) {
+      const fBtn = document.createElement("button");
+      fBtn.id = "btnGuideFooter";
+      fBtn.type = "button";
+      fBtn.className = "footer-guide-link";
+      fBtn.innerHTML = '📖 <span data-i18n="nav_guide">' + esc(tr("nav_guide", "คู่มือการใช้งานและข้อปฏิบัติ")) + "</span>";
+      fBtn.addEventListener("click", openFn);
+      footerWrap.appendChild(fBtn);
+    }
   }
 
   function labelTables() {

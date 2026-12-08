@@ -9,21 +9,16 @@ const PWA = (function () {
   const isLoginPage = /login\.html$/i.test(window.location.pathname);
 
   const KEYS = {
-    install: "pwa_install_prompt_v2",
-    notif: "pwa_notif_prompt_v2",
-    seenNews: "emp_seen_news_ids",
-    sessionShown: "pwa_prompt_shown_session"
+    seenNews: "emp_seen_news_ids"
   };
-  const DAY = 24 * 60 * 60 * 1000;
-  const INSTALL_SNOOZE_DAYS = [7, 30, 90];
-  const NOTIF_SNOOZE_DAYS = [3, 14, 60];
   const NEWS_POLL_MS = 5 * 60 * 1000;
 
   let deferredPrompt = null;
-  let activePrompt = null;
   let lastNewsCheckAt = 0;
   let oneSignalAppId = "";
   let oneSignalReady = false;
+  let lastSavedSubPayload = "";
+  let oneSignalAppIdPromise = null;
   const NEWS_CHECK_COOLDOWN_MS = 60 * 1000;
   const ONESIGNAL_APP_ID_CACHE_KEY = "emp_onesignal_app_id";
 
@@ -37,36 +32,6 @@ const PWA = (function () {
     }
   }
 
-  function readState(key) {
-    try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) { return {}; }
-  }
-
-  function writeState(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-  }
-
-  function isSnoozed(key) {
-    return Number(readState(key).until || 0) > Date.now();
-  }
-
-  function snooze(key, schedule) {
-    const count = Number(readState(key).count || 0) + 1;
-    const days = schedule[Math.min(count - 1, schedule.length - 1)];
-    writeState(key, { count: count, until: Date.now() + days * DAY });
-  }
-
-  function neverAskAgain(key) {
-    writeState(key, { count: 99, until: Date.now() + 3650 * DAY });
-  }
-
-  function shownThisSession() {
-    try { return sessionStorage.getItem(KEYS.sessionShown) === "1"; } catch (e) { return false; }
-  }
-
-  function markShownThisSession() {
-    try { sessionStorage.setItem(KEYS.sessionShown, "1"); } catch (e) {}
-  }
-
   function isLoggedIn() {
     return typeof Auth === "undefined" ? true : Auth.isLoggedIn();
   }
@@ -77,41 +42,43 @@ const PWA = (function () {
     injectInstallMenuItem();
     setupNotificationButton();
     updateInstallEntryPoints();
-    scheduleEvaluate();
     startNewsWatcher();
     if (isLoggedIn() && getNotificationPermission() === "granted") {
       try {
         const syncedKey = "pwa_push_synced_" + ((Auth.getUser() || {}).employeeId || "");
         if (!sessionStorage.getItem(syncedKey)) {
-          sessionStorage.setItem(syncedKey, "1");
-          subscribeUserToPush();
+          resolveOneSignalAppId().then((appId) => {
+            if (!appId && !sessionStorage.getItem(syncedKey)) {
+              subscribeUserToPush();
+            }
+          }).catch(() => {});
         }
       } catch (e) {}
     }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") scheduleEvaluate();
-    });
   }
 
-  async function resolveOneSignalAppId() {
+  function resolveOneSignalAppId() {
     if (typeof CONFIG !== "undefined" && CONFIG.ONESIGNAL_APP_ID && CONFIG.ONESIGNAL_APP_ID.trim()) {
-      return CONFIG.ONESIGNAL_APP_ID.trim();
+      return Promise.resolve(CONFIG.ONESIGNAL_APP_ID.trim());
     }
     try {
       const cached = sessionStorage.getItem(ONESIGNAL_APP_ID_CACHE_KEY);
-      if (cached) return cached;
+      if (cached) return Promise.resolve(cached);
     } catch (e) {}
-    if (typeof API !== "undefined" && API.get) {
-      try {
-        const res = await API.get("getPushConfig");
-        if (res && res.success && res.configured && res.appId) {
-          try { sessionStorage.setItem(ONESIGNAL_APP_ID_CACHE_KEY, res.appId); } catch (e) {}
-          return res.appId;
-        }
-      } catch (e) {}
-    }
-    return "";
+    if (oneSignalAppIdPromise) return oneSignalAppIdPromise;
+    oneSignalAppIdPromise = (async () => {
+      if (typeof API !== "undefined" && API.get) {
+        try {
+          const res = await API.get("getPushConfig");
+          if (res && res.success && res.configured && res.appId) {
+            try { sessionStorage.setItem(ONESIGNAL_APP_ID_CACHE_KEY, res.appId); } catch (e) {}
+            return res.appId;
+          }
+        } catch (e) {}
+      }
+      return "";
+    })();
+    return oneSignalAppIdPromise;
   }
 
   function loadOneSignalScript() {
@@ -180,127 +147,17 @@ const PWA = (function () {
     else window.addEventListener("load", doRegister);
   }
 
-  function hidePrompt() {
-    const el = document.getElementById("pwaPrompt");
-    if (el) el.remove();
-    document.body.classList.remove("has-pwa-prompt");
-    activePrompt = null;
-  }
-
-  function showPrompt(cfg) {
-    hidePrompt();
-
-    const el = document.createElement("div");
-    el.id = "pwaPrompt";
-    el.className = "pwa-prompt";
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-label", cfg.title);
-    el.innerHTML = `
-      <button type="button" class="pwa-prompt-close" aria-label="ปิด">&times;</button>
-      <div class="pwa-prompt-head">
-        <img src="assets/icons/app-icon.png" alt="" class="pwa-prompt-icon">
-        <div class="pwa-prompt-body">
-          <div class="pwa-prompt-title">${cfg.title}</div>
-          <div class="pwa-prompt-text">${cfg.text}</div>
-        </div>
-      </div>
-      <div class="pwa-prompt-actions">
-        <button type="button" class="btn btn-secondary btn-sm" data-act="later">ไว้ทีหลัง</button>
-        <button type="button" class="btn btn-primary btn-sm" data-act="primary">${cfg.primaryLabel}</button>
-      </div>
-    `;
-
-    document.body.appendChild(el);
-    document.body.classList.add("has-pwa-prompt");
-    activePrompt = cfg.type;
-    markShownThisSession();
-
-    const later = () => {
-      snooze(cfg.key, cfg.schedule);
-      hidePrompt();
-    };
-    el.querySelector(".pwa-prompt-close").addEventListener("click", later);
-    el.querySelector('[data-act="later"]').addEventListener("click", later);
-    el.querySelector('[data-act="primary"]').addEventListener("click", () => {
-      hidePrompt();
-      cfg.onPrimary();
-    });
-  }
-
-  function scheduleEvaluate() {
-    return;
-  }
-
-  function evaluatePrompts() {
-    if (activePrompt || isLoginPage) return;
-    if (document.visibilityState !== "visible") return;
-    if (document.querySelector(".modal-backdrop.show")) return;
-    if (shownThisSession()) return;
-    if (!isStandalone && !isSnoozed(KEYS.install)) {
-      if (deferredPrompt) return showInstallPrompt();
-      if (isInAppBrowser) return showInAppBrowserPrompt();
-      if (isIOS) return showIOSPrompt();
-    }
-
-    if (canPromptNotifications()) showNotificationPrompt();
-  }
-
   function setupInstallListeners() {
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
       updateInstallEntryPoints();
-      scheduleEvaluate();
     });
 
     window.addEventListener("appinstalled", () => {
       deferredPrompt = null;
-      neverAskAgain(KEYS.install);
-      hidePrompt();
       updateInstallEntryPoints();
       toast(tr("pwa_installed_toast", "🎉 ติดตั้งเรียบร้อย เปิดจากหน้าจอหลักได้เลย"), "success", 5000);
-    });
-  }
-
-  function showInstallPrompt() {
-    showPrompt({
-      type: "install",
-      key: KEYS.install,
-      schedule: INSTALL_SNOOZE_DAYS,
-      title: "ติดตั้ง Employee Portal",
-      text: "เปิดใช้ได้เร็วจากหน้าจอหลัก เหมือนแอปทั่วไป",
-      primaryLabel: "ติดตั้ง",
-      onPrimary: promptInstall
-    });
-  }
-
-  function showIOSPrompt() {
-    showPrompt({
-      type: "ios",
-      key: KEYS.install,
-      schedule: INSTALL_SNOOZE_DAYS,
-      title: "เพิ่มลงหน้าจอโฮม",
-      text: "ใช้งานได้สะดวกเหมือนแอป และเปิดรับแจ้งเตือนข่าวได้",
-      primaryLabel: "ดูวิธี",
-      onPrimary: () => {
-        snooze(KEYS.install, INSTALL_SNOOZE_DAYS);
-        openGuide("ios");
-      }
-    });
-  }
-
-  function showInAppBrowserPrompt() {
-    showPrompt({
-      type: "inapp",
-      key: KEYS.install,
-      schedule: INSTALL_SNOOZE_DAYS,
-      title: "เปิดด้วย Safari หรือ Chrome",
-      text: "เบราว์เซอร์ในแอป LINE/Facebook ติดตั้งแอปไม่ได้",
-      primaryLabel: "ดูวิธี",
-      onPrimary: () => {
-        snooze(KEYS.install, INSTALL_SNOOZE_DAYS);
-        openGuide("inapp");
-      }
     });
   }
 
@@ -316,10 +173,7 @@ const PWA = (function () {
       updateInstallEntryPoints();
       try {
         promptEvent.prompt();
-        const choice = await promptEvent.userChoice;
-        if (choice && choice.outcome !== "accepted") {
-          snooze(KEYS.install, INSTALL_SNOOZE_DAYS);
-        }
+        await promptEvent.userChoice;
       } catch (err) {
         console.warn("Install prompt failed:", err);
       }
@@ -336,10 +190,12 @@ const PWA = (function () {
     const navLinks = document.getElementById("navLinks");
     if (!navLinks || document.getElementById("navInstallItem") || isStandalone) return;
 
+    const esc = (s) => (typeof Utils !== "undefined" && Utils.escapeHtml) ? Utils.escapeHtml(s) : String(s || "");
+    const label = tr("nav_install_pwa_full", "ติดตั้งแอปบนเครื่อง");
     const li = document.createElement("li");
     li.id = "navInstallItem";
     li.className = "nav-install-item";
-    li.innerHTML = '<a href="#" class="nav-link">📲 ติดตั้งแอปบนเครื่อง</a>';
+    li.innerHTML = '<a href="#" class="nav-link" data-i18n="nav_install_pwa_full">📲 ' + esc(label) + "</a>";
     navLinks.appendChild(li);
 
     li.querySelector("a").addEventListener("click", (e) => {
@@ -462,26 +318,6 @@ const PWA = (function () {
     return isNotificationSupported() ? Notification.permission : "unsupported";
   }
 
-  function canPromptNotifications() {
-    if (!isNotificationSupported()) return false;
-    if (Notification.permission !== "default") return false;
-    if (!isStandalone) return false;
-    if (!isLoggedIn()) return false;
-    return !isSnoozed(KEYS.notif);
-  }
-
-  function showNotificationPrompt() {
-    showPrompt({
-      type: "notif",
-      key: KEYS.notif,
-      schedule: NOTIF_SNOOZE_DAYS,
-      title: "รับแจ้งเตือนข่าวใหม่",
-      text: "รู้ทันทีเมื่อมีประกาศสำคัญจากบริษัท",
-      primaryLabel: "เปิดการแจ้งเตือน",
-      onPrimary: requestNotificationPermission
-    });
-  }
-
   async function requestNotificationPermission() {
     if (!isNotificationSupported()) {
       toast(tr("pwa_notif_unsupported", "อุปกรณ์นี้ไม่รองรับการแจ้งเตือน (บน iPhone ต้องติดตั้งแอปลงหน้าจอโฮมก่อน)"), "warning", 5000);
@@ -511,8 +347,6 @@ const PWA = (function () {
         subscribeUserToPush();
       } else if (permission === "denied") {
         toast(tr("pwa_notif_denied", "การแจ้งเตือนถูกปิดไว้ เปิดใหม่ได้ในการตั้งค่าของเบราว์เซอร์/ระบบ"), "warning", 5000);
-      } else {
-        snooze(KEYS.notif, NOTIF_SNOOZE_DAYS);
       }
       return permission;
     } catch (err) {
@@ -531,7 +365,8 @@ const PWA = (function () {
   }
 
   async function subscribeUserToPush() {
-    if (!("serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator) || !isLoggedIn()) return;
+    if (oneSignalAppId && !oneSignalReady) return;
 
     try {
       const reg = await navigator.serviceWorker.ready;
@@ -560,12 +395,25 @@ const PWA = (function () {
         const subPayload = subscription
           ? JSON.stringify(subscription)
           : (oneSignalSubId ? ("ONESIGNAL:" + oneSignalSubId) : "DEVICE_ALLOWED");
-        API.savePushToken({
+        const cacheKey = (user.employeeId || "") + "|" + subPayload;
+        if (lastSavedSubPayload === cacheKey) return;
+        const syncedKey = "pwa_push_synced_" + (user.employeeId || "");
+        try {
+          if (sessionStorage.getItem(syncedKey) === subPayload) {
+            lastSavedSubPayload = cacheKey;
+            return;
+          }
+        } catch (e) {}
+        lastSavedSubPayload = cacheKey;
+        const saveRes = await API.savePushToken({
           empId: user.employeeId || "GUEST",
           name: user.name || "Anonymous",
           subscription: subPayload,
           userAgent: navigator.userAgent
         });
+        if (saveRes && saveRes.success) {
+          try { sessionStorage.setItem(syncedKey, subPayload); } catch (e) {}
+        }
       }
     } catch (err) {
       console.log("[PWA] Push subscription info logged:", err.message);

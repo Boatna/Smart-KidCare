@@ -65,7 +65,6 @@
   <script src="js/lang/my.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/utils.js"></script>
-  <script src="js/theme-seasonal.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/api.js"></script>
   <script src="js/pwa.js"></script>
@@ -89,9 +88,26 @@
       const btnLogin = document.getElementById("btnLogin");
       const loginAlert = document.getElementById("loginAlert");
       const loginAlertMessage = document.getElementById("loginAlertMessage");
+      function fillPinFromIndex(startIdx, digits) {
+        let pos = startIdx;
+        for (let i = 0; i < digits.length && pos < 4; i++, pos++) {
+          pinDigits[pos].value = digits[i];
+          pinDigits[pos].classList.add("filled");
+        }
+        pinDigits[Math.min(pos, 3)].focus();
+      }
+
       pinDigits.forEach((input, index) => {
         input.addEventListener("input", (e) => {
           const val = e.target.value.replace(/\D/g, "");
+          if (val.length > 1) {
+            const start = val.length >= 4 ? 0 : index;
+            if (start === 0) {
+              pinDigits.forEach(d => { d.value = ""; d.classList.remove("filled"); });
+            }
+            fillPinFromIndex(start, val);
+            return;
+          }
           e.target.value = val;
           if (val) {
             input.classList.add("filled");
@@ -105,8 +121,10 @@
 
         input.addEventListener("keydown", (e) => {
           if (e.key === "Backspace" && !input.value && index > 0) {
-            pinDigits[index - 1].focus();
+            e.preventDefault();
+            pinDigits[index - 1].value = "";
             pinDigits[index - 1].classList.remove("filled");
+            pinDigits[index - 1].focus();
           } else if (e.key === "ArrowLeft" && index > 0) {
             pinDigits[index - 1].focus();
           } else if (e.key === "ArrowRight" && index < 3) {
@@ -124,12 +142,12 @@
         input.addEventListener("paste", (e) => {
           e.preventDefault();
           const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
+          if (!pasted) return;
           if (pasted.length >= 4) {
-            pinDigits.forEach((digitInput, idx) => {
-              digitInput.value = pasted[idx] || "";
-              if (pasted[idx]) digitInput.classList.add("filled");
-            });
-            pinDigits[3].focus();
+            pinDigits.forEach(d => { d.value = ""; d.classList.remove("filled"); });
+            fillPinFromIndex(0, pasted);
+          } else {
+            fillPinFromIndex(index, pasted);
           }
         });
       });

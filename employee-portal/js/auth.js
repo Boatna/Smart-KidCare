@@ -21,6 +21,14 @@ const Auth = (function() {
     if (!user) return;
     localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, user, { _savedAt: Date.now() })));
   }
+
+  function updateSession(patch) {
+    const current = getUser();
+    if (!current || !patch || typeof patch !== "object") return null;
+    const updated = Object.assign({}, current, patch);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+    return updated;
+  }
   
   function logout(reason) {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -101,6 +109,7 @@ const Auth = (function() {
   return {
     getUser,
     saveSession,
+    updateSession,
     logout,
     isLoggedIn,
     isAdmin,

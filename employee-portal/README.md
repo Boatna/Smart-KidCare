@@ -55,7 +55,6 @@ employee-portal/
 │   │   ├── th.js                # ไฟล์คำแปลภาษาไทย
 │   │   └── my.js                # ไฟล์คำแปลภาษาพม่า (Myanmar)
 │   ├── utils.js                 # Helper (Toast, Modal, Format Date, Icons, Image)
-│   ├── theme-seasonal.js        # ธีมตามเทศกาล
 │   ├── auth.js                  # Session (localStorage), Route Guard
 │   ├── api.js                   # REST API Client สำหรับเรียก GAS (แนบ token อัตโนมัติ)
 │   ├── pwa.js                   # ติดตั้งแอป, การแจ้งเตือนข่าวใหม่
@@ -90,6 +89,15 @@ employee-portal/
 | **`PushSubscriptions`** | `DateTime` \| `EmployeeID` \| `Name` \| `Subscription` \| `UserAgent` \| `Status` | ข้อมูลอุปกรณ์ที่เปิดการแจ้งเตือน |
 
 > ชีต `News`/`Apps` เวอร์ชันเก่าที่ไม่มีคอลัมน์ `PublishDate`/`Type` ให้รัน `migrateDatabaseSchema` หนึ่งครั้ง
+
+---
+
+## 📚 คู่มือการใช้งานและข้อปฏิบัติ (Manuals & Guidelines)
+
+* 📖 **[คู่มือการใช้งานสำหรับผู้ใช้งานทั่วไป (User Manual)](docs/USER_MANUAL.md)** — วิธี Login, เปลี่ยนภาษา ไทย/พม่า, อ่านข่าว, เปิดระบบงาน, แจ้งปัญหา และติดตั้ง PWA
+* 🛠️ **[คู่มือการใช้งานสำหรับผู้ดูแลระบบ (Admin Manual)](docs/ADMIN_MANUAL.md)** — การจัดการข่าวสาร, อัปโหลดรูปลง Drive, วิดีโอ YouTube, สิทธิ์แอปตามแผนก, ผู้ใช้/PIN, OneSignal และ Auto-Archive Log
+* ⚖️ **[ข้อปฏิบัติและข้อห้าม (Guidelines / Do's & Don'ts)](docs/GUIDELINES.md)** — กฎความปลอดภัยสำหรับพนักงาน, แอดมิน และข้อควรระวังระดับโครงสร้างของ Google Sheets / GAS
+* ⚙️ **[คู่มือการติดตั้ง Backend (GAS & Google Sheets)](backend/README.md)** — ขั้นตอนสร้างฐานข้อมูลและ Deploy Web App
 
 ---
 

@@ -4,8 +4,6 @@ let _dbCache = null;
 
 function getDB() {
   if (_dbCache) return _dbCache;
-
-  // หากเป็น Container-bound Script ที่ผูกกับชีตอยู่แล้ว ให้ใช้ชีตปัจจุบันทันที
   try {
     const active = SpreadsheetApp.getActiveSpreadsheet();
     if (active) { _dbCache = active; return _dbCache; }
@@ -23,24 +21,21 @@ function getDB() {
   return _dbCache;
 }
 
-// ============================================================================
-// SECURITY & COMMON HELPERS
-// ============================================================================
 const TZ = "Asia/Bangkok";
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // Session token อายุ 12 ชั่วโมง
-const MAX_LOGIN_FAILS = 5;                  // ใส่ PIN ผิดได้กี่ครั้ง
-const LOCKOUT_SECONDS = 900;                // ล็อก 15 นาที
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_LOGIN_FAILS = 5;
+const LOCKOUT_SECONDS = 900;
 const CONTACT_STATUSES = ["Open", "In Progress", "Closed"];
-const NEWS_CACHE_KEY = "news_active_v2";    // แคชรายการข่าว Active (ลดการอ่านชีตซ้ำๆ จาก polling)
-const NEWS_CACHE_SEC = 300;                 // แคช 5 นาที
+const NEWS_CACHE_KEY = "news_active_v2";
+const NEWS_CACHE_SEC = 300;
 const VIDEOS_CACHE_KEY = "videos_active_v1";
 const VIDEOS_CACHE_SEC = 300;
 const APPS_CACHE_KEY = "apps_active_raw_v1";
 const APPS_CACHE_SEC = 300;
 const DEFAULT_LOG_RETENTION_MONTHS = 6;
 const ARCHIVE_TRIGGER_FN = "runMonthlyLogArchive";
-const CONTACT_RATE_MAX = 5;                 // ส่งเรื่องแจ้งปัญหาได้กี่ครั้ง
-const CONTACT_RATE_WINDOW_SEC = 600;        // ภายในกี่วินาที (10 นาที)
+const CONTACT_RATE_MAX = 5;
+const CONTACT_RATE_WINDOW_SEC = 600;
 const DEFAULT_VIDEOS = [
   ["yt-1", "หลักสูตรอุปกรณ์คุ้มครองความปลอดภัยส่วนบุคคล", "https://youtu.be/T1CSETUYaEo?si=y0CkQ9_GhPeFtBN-", "แนวทางปฏิบัติตามมาตรฐานความปลอดภัย อาชีวอนามัย และการบริหารจัดการสิ่งแวดล้อมอย่างยั่งยืน", "หลักสูตรแนะนำ", 1, "Active"],
   ["yt-2", "[เรียนรู้ 5ส.] ส.สะดวก", "https://youtu.be/TMy6mko6zHU?si=LcPBYO3ccRQ7m7Yd", "แนวทางปฏิบัติตามมาตรฐานความปลอดภัย อาชีวอนามัย และการบริหารจัดการสิ่งแวดล้อมอย่างยั่งยืน", "เรียนรู้ 5 ส.", 2, "Active"],
@@ -73,7 +68,6 @@ function dateValue_(s) {
   return isNaN(t) ? 0 : t;
 }
 
-// กัน Formula Injection ใน Google Sheets (ค่าที่ขึ้นต้นด้วย = + - @ จะถูกเก็บเป็นข้อความ)
 function safeCell_(v) {
   if (typeof v !== "string") return v;
   return /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
@@ -98,9 +92,6 @@ function getSessionSecret_() {
   return secret;
 }
 
-// ---------------------------------------------------------------------------
-// PIN HASHING (เก็บ PIN เป็น SHA-256 + pepper แทนข้อความธรรมดา)
-// ---------------------------------------------------------------------------
 function getPinPepper_() {
   const props = PropertiesService.getScriptProperties();
   let pepper = props.getProperty("PIN_PEPPER");
@@ -120,42 +111,35 @@ function getPinPepper_() {
   return pepper;
 }
 
-// รัน "ครั้งเดียว" จาก Apps Script Editor ก่อนเปิดใช้งานจริง เพื่อสร้างกุญแจลับ (SESSION_SECRET, PIN_PEPPER)
-// ไว้ล่วงหน้า กันกรณีมีคน Login พร้อมกันครั้งแรกแล้วกุญแจถูกสร้างซ้อนกัน
 function initSecurity() {
   getSessionSecret_();
   getPinPepper_();
   return { success: true, message: "สร้างกุญแจความปลอดภัยเรียบร้อย (SESSION_SECRET, PIN_PEPPER)" };
 }
 
-// ห้ามลบ/เปลี่ยนค่า PIN_PEPPER ใน Script Properties หลังเริ่มใช้งาน มิฉะนั้นทุกคน Login ไม่ได้
 function normIdForHash_(employeeId) {
   const s = cleanId(employeeId).toLowerCase();
   return /^\d+$/.test(s) ? (s.replace(/^0+/, "") || "0") : s;
 }
 
-// ใช้ ID แบบ normalize (ตัด 0 นำหน้าของรหัสที่เป็นตัวเลขล้วน) เพราะ Google Sheets มักแปลง "01234" เป็นเลข 1234
 function hashPin_(employeeId, pin) {
   const raw = getPinPepper_() + "|" + normIdForHash_(employeeId) + "|" + String(pin);
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
   return "h:" + Utilities.base64EncodeWebSafe(digest);
 }
 
-// สูตรเดิม (ก่อนแก้) ไว้ตรวจ hash เก่า แล้วระบบจะอัปเกรดเป็นสูตรใหม่ให้อัตโนมัติเมื่อ Login สำเร็จ
 function hashPinLegacy_(employeeId, pin) {
   const raw = getPinPepper_() + "|" + cleanId(employeeId).toLowerCase() + "|" + String(pin);
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
   return "h:" + Utilities.base64EncodeWebSafe(digest);
 }
 
-// สร้าง ID ไม่ซ้ำ: prefix + วันเวลา(วินาที) + เลขสุ่ม 3 หลัก (เดิมใช้ 5-6 หลักท้ายของ timestamp ซึ่งวนซ้ำทุก ~16 นาที)
 function genId_(prefix) {
   const stamp = Utilities.formatDate(new Date(), TZ, "yyMMddHHmmss");
   const rand = Math.floor(Math.random() * 90000) + 10000; // 5 หลัก: ลดโอกาส ID ซ้ำเมื่อบันทึกพร้อมกันในวินาทีเดียวกัน
   return prefix + stamp + rand;
 }
 
-// เทียบรหัสพนักงาน: ตัวเลขล้วนเทียบแบบตัด 0 นำหน้า / ตัวอักษรเทียบแบบไม่สนตัวพิมพ์
 function sameEmpId_(a, b) {
   const x = cleanId(a).toLowerCase();
   const y = cleanId(b).toLowerCase();
@@ -172,7 +156,6 @@ function loginFailKey_(employeeId) {
   return "loginfail_" + normIdForHash_(employeeId).replace(/[^a-z0-9]/g, "").slice(0, 40);
 }
 
-// จองสิทธิ์พยายาม Login แบบ atomic (ใช้ Lock สั้นๆ) กัน Brute-force ด้วยการยิง request พร้อมกัน
 function reserveLoginAttempt_(cache, failKey) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -241,7 +224,6 @@ function clearUserActiveCache_(employeeId) {
   } catch (e) {}
 }
 
-// ตรวจว่าบัญชียัง Active อยู่ (แคช 2 นาที) เพื่อให้การ "ปิดการใช้งาน" มีผลกับ Token ที่ออกไปแล้วด้วย
 function isUserActive_(employeeId) {
   const key = userCacheKey_(employeeId);
   let cache = null;
@@ -251,7 +233,7 @@ function isUserActive_(employeeId) {
     if (hit !== null) return hit === "1";
   } catch (e) {}
 
-  let active = true; // ถ้าอ่านชีตไม่ได้ชั่วคราว ให้ผ่านไปก่อน ไม่ล็อกทุกคนออก
+  let active = true;
   try {
     const sheet = getDB().getSheetByName("Users");
     if (sheet) {
@@ -298,7 +280,7 @@ function requireAdmin_(token) {
 }
 
 const SHEET_HEADERS = {
-  Users: ["EmployeeID", "Name", "Department", "Position", "Plant", "PIN", "Status"],
+  Users: ["EmployeeID", "Name", "Department", "Position", "Plant", "PIN", "Status", "TermsAcceptedAt"],
   Admin: ["EmployeeID", "Name", "Role", "Status"],
   LoginLog: ["DateTime", "EmployeeID", "Name", "IP", "Status"],
   LogAdmin: ["DateTime", "AdminID", "Action", "Detail"],
@@ -447,7 +429,13 @@ const HEADER_ALIASES = {
   "departments": "alloweddepartments",
   "deptaccess": "alloweddepartments",
   "แผนกที่อนุญาต": "alloweddepartments",
-  "สิทธิ์แผนก": "alloweddepartments"
+  "สิทธิ์แผนก": "alloweddepartments",
+
+  // Terms & Onboarding Consent
+  "termsacceptedat": "termsacceptedat",
+  "consentat": "termsacceptedat",
+  "acceptedat": "termsacceptedat",
+  "ยินยอมเมื่อ": "termsacceptedat"
 };
 
 function normalizeHeader_(value) {
@@ -480,7 +468,6 @@ function findPinColumn_(headers) {
   return findHeaderIndex_(headers, ["PIN", "Password", "Passcode", "PIN Code", "รหัสผ่าน", "รหัส PIN"]);
 }
 
-// เลือกคอลัมน์สำรองเมื่อหา header ไม่เจอ โดยไม่ให้ชนกับคอลัมน์อื่นที่จับคู่ได้แล้วหรือมีชื่อ header ที่รู้จัก
 function safeFallbackCol_(headers, foundIdx, defaultIdx, claimedIndices) {
   if (foundIdx !== -1) return foundIdx;
   if (defaultIdx < 0 || defaultIdx >= headers.length) return -1;
@@ -523,6 +510,13 @@ function ensureColumn_(sheet, names) {
 function migrateDatabaseSchema() {
   const ss = getDB();
   const messages = [];
+
+  const users = ss.getSheetByName("Users");
+  if (users) {
+    if (ensureColumn_(users, ["TermsAcceptedAt"]) !== -1) {
+      messages.push("Users.TermsAcceptedAt ready");
+    }
+  }
 
   const news = ss.getSheetByName("News");
   if (news) {
@@ -612,11 +606,9 @@ function getSchemaInfo() {
   return { success: true, headers: headers };
 }
 
-// รายการคำสั่ง "อ่านข้อมูล" ทั้งหมด — เรียกได้ทั้งแบบ GET (ไม่มี token) และ POST (แนบ token ใน body)
-// การส่ง token ผ่าน POST ทำให้ token ไม่ไปปรากฏใน URL / ประวัติเบราว์เซอร์ / Log ของเซิร์ฟเวอร์
 const READ_ACTIONS = ["ping", "getNews", "getNewsById", "getApps", "getUsers", "getAdmins", "checkAdmin",
   "getContactRequests", "getLoginLogs", "getAdminLogs", "getDashboardStats", "getVideos", "getSchemaInfo", "getDepartments",
-  "getPushConfig", "getArchiveStatus"];
+  "getPushConfig", "getArchiveStatus", "getTermsStatus"];
 
 function handleRead_(action, params, token) {
   params = params || {};
@@ -633,7 +625,7 @@ function handleRead_(action, params, token) {
     const auth = requireAdmin_(token);
     if (auth.error) return auth.error;
     sessionEmployeeId = auth.employeeId;
-  } else if (action === "getApps") {
+  } else if (action === "getApps" || action === "getTermsStatus") {
     const auth = requireSession_(token);
     if (auth.error) return auth.error;
     sessionEmployeeId = auth.employeeId;
@@ -657,6 +649,7 @@ function handleRead_(action, params, token) {
     case "getDepartments": return getDepartmentsData();
     case "getPushConfig": return getPushConfigData();
     case "getArchiveStatus": return getArchiveStatusData();
+    case "getTermsStatus": return getTermsStatusData(sessionEmployeeId);
     default: return { success: false, message: "Unknown GET action: " + action };
   }
 }
@@ -683,34 +676,34 @@ function doPost(e) {
       payload = e.parameter;
     }
     if (!payload || typeof payload !== "object") payload = {};
-
-    // ป้องกัน client ปลอมค่าภายใน
     delete payload._sessionId;
 
     const action = (e && e.parameter && e.parameter.action) || payload.action || "";
     const token = payload.token || (e && e.parameter && e.parameter.token) || "";
     delete payload.token;
 
-    // คำสั่งอ่านข้อมูลที่ส่งมาทาง POST (แนบ token ใน body) — ไม่ต้องใช้ Lock
     if (READ_ACTIONS.indexOf(action) !== -1) {
       return createJsonResponse(handleRead_(action, payload, token));
     }
 
-    // ---- Authorization ----
     const PUBLIC_ACTIONS = ["login", "submitContact", "savePushToken"];
-    if (PUBLIC_ACTIONS.indexOf(action) === -1) {
-      const auth = requireAdmin_(token);
-      if (auth.error) return createJsonResponse(auth.error);
-      payload.adminId = auth.employeeId; // ใช้ ID จาก token เท่านั้น ไม่เชื่อค่าจาก client
-    } else {
+    const USER_ACTIONS = ["acceptTerms"];
+    if (PUBLIC_ACTIONS.indexOf(action) !== -1) {
       const sid = verifySession_(token);
       if (sid) payload._sessionId = sid;
       delete payload.adminId;
+    } else if (USER_ACTIONS.indexOf(action) !== -1) {
+      const auth = requireSession_(token);
+      if (auth.error) return createJsonResponse(auth.error);
+      payload._sessionId = auth.employeeId;
+      delete payload.adminId;
+    } else {
+      const auth = requireAdmin_(token);
+      if (auth.error) return createJsonResponse(auth.error);
+      payload.adminId = auth.employeeId;
     }
 
-    // ---- ป้องกันการเขียนชนกัน (Race Condition) ----
     let lock = null;
-    // ไม่ล็อกคำสั่งที่ไม่แก้ข้อมูลหลักในชีต หรือ append อย่างเดียว (กันงานช้า เช่น อัปโหลดรูปไป Drive ไปขวาง Login)
     if (["login", "submitContact", "savePushToken", "uploadNewsImage"].indexOf(action) === -1) {
       lock = LockService.getScriptLock();
       lock.waitLock(20000);
@@ -734,6 +727,7 @@ function dispatchPost_(action, payload) {
     case "login": return handleLogin(payload);
     case "submitContact": return handleContactSubmit(payload);
     case "savePushToken": return handleSavePushToken(payload);
+    case "acceptTerms": return handleAcceptTerms(payload);
     case "addNews": return handleAddNews(payload);
     case "updateNews": return handleUpdateNews(payload);
     case "deleteNews": return handleDeleteNews(payload);
@@ -780,7 +774,6 @@ function handleLogin(payload) {
     return { success: false, message: "กรุณากรอก Employee ID และ PIN ให้ครบถ้วน" };
   }
 
-  // ป้องกันการเดา PIN (Brute-force): ผิดครบ MAX_LOGIN_FAILS ครั้ง ล็อก 15 นาที
   const cache = CacheService.getScriptCache();
   const failKey = loginFailKey_(employeeId);
   let allowed = false;
@@ -791,7 +784,6 @@ function handleLogin(payload) {
   }
   if (!allowed) {
     recordLoginLog(employeeId, "Unknown", clientIp, "Failed (Locked)");
-    // แจ้งแอดมินครั้งเดียวต่อการล็อก (เห็นในหน้า "ประวัติการแก้ไข") เพื่อแยกว่าเจ้าของลืม PIN หรือมีคนพยายามเดา
     try {
       const noteKey = "lockednote_" + failKey;
       if (!cache.get(noteKey)) {
@@ -821,7 +813,8 @@ function handleLogin(payload) {
   const rawPosCol = headers.indexOf("position");
   const rawPlantCol = headers.indexOf("plant");
   const rawStatusCol = headers.indexOf("status");
-  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+  const termsCol = headers.indexOf("termsacceptedat");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol, termsCol].filter(c => c !== -1);
 
   const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
   const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
@@ -871,23 +864,36 @@ function handleLogin(payload) {
     }
 
     if (pinMatches) {
+      const acceptedVal = termsCol !== -1 ? String(formatDateString(row[termsCol]) || "").trim() : "";
       matchedUser = {
         employeeId: rowEmpId,
         name: nameCol !== -1 ? (row[nameCol] || "") : "",
         department: deptCol !== -1 ? (row[deptCol] || "") : "",
         position: posCol !== -1 ? (row[posCol] || "") : "",
         plant: plantCol !== -1 ? (row[plantCol] || "") : "",
-        status: statusCol !== -1 ? String(row[statusCol] || "Active").trim() : "Active"
+        status: statusCol !== -1 ? String(row[statusCol] || "Active").trim() : "Active",
+        termsAccepted: Boolean(acceptedVal),
+        termsAcceptedAt: acceptedVal
       };
       if (needsHashUpgrade) {
-        try { usersSheet.getRange(i + 1, pinCol + 1).setNumberFormat("@").setValue(hashPin_(rowEmpId, pin)); } catch (e) {}
+        try {
+          const upgradeLock = LockService.getScriptLock();
+          upgradeLock.waitLock(5000);
+          try {
+            const currentCellId = cleanId(usersSheet.getRange(i + 1, empIdCol + 1).getValue());
+            if (sameEmpId_(currentCellId, rowEmpId)) {
+              usersSheet.getRange(i + 1, pinCol + 1).setNumberFormat("@").setValue(hashPin_(rowEmpId, pin));
+            }
+          } finally {
+            upgradeLock.releaseLock();
+          }
+        } catch (e) {}
       }
       break;
     }
   }
 
   if (!matchedUser) {
-    // นับครั้งที่ผิดไปแล้วตอน reserveLoginAttempt_ และใช้ข้อความเดียวกัน กันการไล่เดารหัสพนักงาน
     recordLoginLog(employeeId, employeeFound ? employeeName : "Unknown", clientIp,
       employeeFound ? "Failed (Invalid PIN)" : "Failed (User Not Found)");
     return { success: false, message: "รหัสพนักงานหรือ PIN ไม่ถูกต้อง" };
@@ -916,9 +922,86 @@ function handleLogin(payload) {
       plant: matchedUser.plant,
       role: role,
       isAdmin: isAdmin,
+      termsAccepted: Boolean(matchedUser.termsAccepted),
+      termsAcceptedAt: matchedUser.termsAcceptedAt || "",
       token: signSession_(matchedUser.employeeId)
     }
   };
+}
+
+function getTermsStatusData(employeeId) {
+  const targetId = cleanId(employeeId);
+  if (!targetId) return { success: false, code: "AUTH_REQUIRED", message: "กรุณาเข้าสู่ระบบ" };
+
+  const sheet = getDB().getSheetByName("Users");
+  if (!sheet || sheet.getLastRow() <= 1) {
+    return { success: true, termsAccepted: false, termsAcceptedAt: "" };
+  }
+
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0].map(normalizeHeader_);
+  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
+  const termsCol = headers.indexOf("termsacceptedat");
+  if (termsCol === -1) {
+    return { success: true, termsAccepted: false, termsAcceptedAt: "" };
+  }
+
+  for (let i = 1; i < data.length; i++) {
+    const rowId = cleanId(data[i][empIdCol]);
+    if (sameEmpId_(rowId, targetId)) {
+      const acceptedAt = String(formatDateString(data[i][termsCol]) || "").trim();
+      return {
+        success: true,
+        termsAccepted: Boolean(acceptedAt),
+        termsAcceptedAt: acceptedAt
+      };
+    }
+  }
+  return { success: true, termsAccepted: false, termsAcceptedAt: "" };
+}
+
+function handleAcceptTerms(payload) {
+  const employeeId = cleanId(payload._sessionId || "");
+  if (!employeeId || !isUserActive_(employeeId)) {
+    return authError_("AUTH_REQUIRED", "กรุณาเข้าสู่ระบบก่อนดำเนินการ");
+  }
+
+  const ss = getDB();
+  const sheet = ss.getSheetByName("Users");
+  if (!sheet) return { success: false, message: "Users sheet not found" };
+
+  ensureSheetHeaders_(sheet, SHEET_HEADERS.Users);
+  const termsCol = ensureColumn_(sheet, ["TermsAcceptedAt"]);
+  if (termsCol === -1) return { success: false, message: "ไม่สามารถสร้างคอลัมน์ TermsAcceptedAt ได้" };
+
+  const data = sheet.getDataRange().getValues();
+  const headers = data[0].map(normalizeHeader_);
+  const empIdCol = headers.indexOf("employeeid") !== -1 ? headers.indexOf("employeeid") : 0;
+
+  for (let i = 1; i < data.length; i++) {
+    const rowId = cleanId(data[i][empIdCol]);
+    if (sameEmpId_(rowId, employeeId)) {
+      const existing = String(formatDateString(data[i][termsCol]) || "").trim();
+      if (existing) {
+        return {
+          success: true,
+          termsAccepted: true,
+          termsAcceptedAt: existing,
+          message: "ยินยอมการใช้งานเรียบร้อยแล้ว"
+        };
+      }
+      const ts = nowString_();
+      sheet.getRange(i + 1, termsCol + 1).setNumberFormat("@").setValue(ts);
+      return {
+        success: true,
+        termsAccepted: true,
+        termsAcceptedAt: ts,
+        message: "บันทึกการรับทราบและยินยอมเรียบร้อยแล้ว"
+      };
+    }
+  }
+
+  return { success: false, message: "ไม่พบข้อมูลผู้ใช้งานในระบบ" };
 }
 
 function checkAdminStatus(employeeId) {
@@ -986,7 +1069,7 @@ function getNewsData(params) {
   }
   const result = getNewsDataUncached_(params);
   if (wantsActiveOnly && result && result.success) {
-    try { CacheService.getScriptCache().put(NEWS_CACHE_KEY, JSON.stringify(result), NEWS_CACHE_SEC); } catch (e) {} // เกิน 100KB จะข้ามเอง
+    try { CacheService.getScriptCache().put(NEWS_CACHE_KEY, JSON.stringify(result), NEWS_CACHE_SEC); } catch (e) {} 
   }
   return result;
 }
@@ -1056,6 +1139,9 @@ function getNewsDataUncached_(params) {
 }
 
 function getNewsByIdData(id) {
+  const targetId = String(id == null ? "" : id).trim();
+  if (!targetId) return { success: false, message: "News not found" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("News");
   if (!sheet) return { success: false, message: "News sheet not found" };
@@ -1089,7 +1175,7 @@ function getNewsByIdData(id) {
 
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
-    if (String(row[resolvedIdCol]).trim() === String(id).trim()) {
+    if (String(row[resolvedIdCol]).trim() === targetId) {
       const status = resolvedStatusCol !== -1 ? String(row[resolvedStatusCol] || "Active").trim() : "Active";
       if (status.toLowerCase() !== "active") {
         return { success: false, message: "News not found" };
@@ -1144,7 +1230,8 @@ function getVideosDataUncached_(params) {
   if (data.length <= 1) return { success: true, data: [] };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
+  const foundIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const idCol = foundIdCol !== -1 ? foundIdCol : 0;
   const titleCol = headers.indexOf("title") !== -1 ? headers.indexOf("title") : 1;
   const urlCol = headers.indexOf("url") !== -1 ? headers.indexOf("url") : 2;
   const descCol = headers.indexOf("description") !== -1 ? headers.indexOf("description") : (headers.indexOf("detail") !== -1 ? headers.indexOf("detail") : 3);
@@ -1205,7 +1292,7 @@ function handleUpdateVideos(payload) {
   }
   const videos = payload.videos.slice(0, 3);
   for (let i = 0; i < videos.length; i++) {
-    if (!/^https?:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//i.test(String((videos[i] && videos[i].url) || ""))) {
+    if (!/^https?:\/\/((www|m|music)\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(String((videos[i] && videos[i].url) || "").trim())) {
       return { success: false, message: "ลิงก์ YouTube ช่องที่ " + (i + 1) + " ไม่ถูกต้อง" };
     }
   }
@@ -1249,16 +1336,11 @@ function handleUpdateVideos(payload) {
   return { success: true, message: "บันทึกลิงก์วิดีโอ YouTube สำเร็จ" };
 }
 
-// ============================================================================
-// GOOGLE DRIVE AUTOMATIC FOLDER & IMAGE UPLOADER FOR NEWS
-// ============================================================================
 const NEWS_IMAGE_FOLDER_NAME = "Employee Portal - News Images";
 
 function getOrCreateNewsFolder_() {
   const ss = getDB();
   let folder = null;
-
-  // 1. Try to find/create folder inside the same folder as the Spreadsheet
   try {
     const file = DriveApp.getFileById(ss.getId());
     const parents = file.getParents();
@@ -1274,8 +1356,6 @@ function getOrCreateNewsFolder_() {
   } catch (e) {
     console.warn("Could not check parent folder:", e);
   }
-
-  // 2. Fallback: Search globally in Google Drive
   if (!folder) {
     const folders = DriveApp.getFoldersByName(NEWS_IMAGE_FOLDER_NAME);
     if (folders.hasNext()) {
@@ -1285,7 +1365,6 @@ function getOrCreateNewsFolder_() {
     }
   }
 
-  // 3. Set folder to Anyone with the link can view (public read for web portal images)
   try {
     folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (e) {}
@@ -1335,7 +1414,6 @@ function handleUploadNewsImage(payload) {
     } catch (e) {}
 
     const fileId = file.getId();
-    // High-resolution web thumbnail URL that displays directly without authentication
     const directUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1200`;
 
     recordAdminLog(adminId, "Upload News Image", `Uploaded image "${originalName}" to Google Drive folder "${NEWS_IMAGE_FOLDER_NAME}" (ID: ${fileId})`);
@@ -1372,7 +1450,6 @@ function handleAddNews(payload) {
     }
   }
 
-  // Make the write work on both the old (7-column) and new (10-column bilingual) layouts.
   ensureSheetHeaders_(sheet, SHEET_HEADERS.News);
   ensureColumn_(sheet, ["PublishDate", "Publish Date", "Date"]);
   ensureColumn_(sheet, ["URL"]);
@@ -1427,11 +1504,9 @@ function handleSavePushToken(payload) {
     }
     const empId = sid.slice(0, 30);
     const subscription = String(payload.subscription || "").slice(0, 4000);
-
-    // กันบันทึกซ้ำ (พนักงาน + อุปกรณ์เดิม)
     const data = sheet.getDataRange().getValues();
     for (let i = 1; i < data.length; i++) {
-      if (cleanId(data[i][1]) === cleanId(empId) && String(data[i][3]) === subscription) {
+      if (sameEmpId_(data[i][1], empId) && String(data[i][3]) === subscription) {
         return { success: true, message: "บันทึกข้อมูลการแจ้งเตือนสำเร็จ" };
       }
     }
@@ -1536,7 +1611,7 @@ function sendPushNotification_(title, detail, newsId) {
     const props = PropertiesService.getScriptProperties();
     const oneSignalAppId = String(props.getProperty("ONESIGNAL_APP_ID") || "").trim();
     const oneSignalApiKey = String(props.getProperty("ONESIGNAL_REST_API_KEY") || "").trim();
-    const portalUrl = String(props.getProperty("PORTAL_URL") || "").trim(); // เช่น https://yourname.github.io/employee-portal/
+    const portalUrl = String(props.getProperty("PORTAL_URL") || "").trim();
 
     if (!oneSignalAppId || !oneSignalApiKey || !portalUrl) {
       return { ok: false, error: "Not configured" };
@@ -1586,6 +1661,9 @@ function sendPushNotification_(title, detail, newsId) {
 }
 
 function handleUpdateNews(payload) {
+  const id = String(payload.id == null ? "" : payload.id).trim();
+  if (!id) return { success: false, message: "ไม่พบรหัสข่าวที่ต้องการแก้ไข" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("News");
   if (!sheet) return { success: false, message: "News sheet not found" };
@@ -1601,23 +1679,31 @@ function handleUpdateNews(payload) {
     }
   }
 
-  const id = String(payload.id).trim();
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { success: false, message: "News sheet is empty" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = findHeaderIndex_(headers, ["id", "รหัส"]);
-  const titleCol = findHeaderIndex_(headers, ["title", "appname", "name", "หัวข้อข่าว", "หัวข้อ", "ชื่อเรื่อง", "ชื่อแอป"]);
-  const detailCol = findHeaderIndex_(headers, ["detail", "description", "รายละเอียด", "เนื้อหา", "รายละเอียดข่าว", "คำอธิบาย"]);
-  const imgCol = findHeaderIndex_(headers, ["imageurl", "icon", "image", "img", "picture", "photo", "รูปภาพ", "รูปภาพข่าว", "ภาพ"]);
-  const catCol = findHeaderIndex_(headers, ["category", "cat", "หมวดหมู่", "ประเภทข่าว"]);
+  const rawIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const rawTitleCol = findHeaderIndex_(headers, ["title", "appname", "name", "หัวข้อข่าว", "หัวข้อ", "ชื่อเรื่อง", "ชื่อแอป"]);
+  const rawDetailCol = findHeaderIndex_(headers, ["detail", "description", "รายละเอียด", "เนื้อหา", "รายละเอียดข่าว", "คำอธิบาย"]);
+  const rawImgCol = findHeaderIndex_(headers, ["imageurl", "icon", "image", "img", "picture", "photo", "รูปภาพ", "รูปภาพข่าว", "ภาพ"]);
+  const rawCatCol = findHeaderIndex_(headers, ["category", "cat", "หมวดหมู่", "ประเภทข่าว"]);
   let dateCol = findHeaderIndex_(headers, ["publishdate", "date", "วันที่เผยแพร่", "วันที่", "createddate"]);
-  const statusCol = findHeaderIndex_(headers, ["status", "สถานะ", "สถานะการใช้งาน"]);
+  const rawStatusCol = findHeaderIndex_(headers, ["status", "สถานะ", "สถานะการใช้งาน"]);
   let urlCol = findHeaderIndex_(headers, ["url", "link", "ลิงก์"]);
   let titleMyCol = findHeaderIndex_(headers, ["titlemy", "titlemm", "หัวข้อพม่า", "หัวข้อข่าวพม่า"]);
   let detailMyCol = findHeaderIndex_(headers, ["detailmy", "detailmm", "รายละเอียดพม่า", "เนื้อหาพม่า"]);
 
-  const resolvedIdCol = idCol !== -1 ? idCol : 0;
+  const claimed = [rawIdCol, rawTitleCol, rawDetailCol, urlCol, rawImgCol, rawCatCol, rawStatusCol, dateCol, titleMyCol, detailMyCol].filter(c => c !== -1);
+  const resolvedIdCol = safeFallbackCol_(headers, rawIdCol, 0, claimed);
+  const titleCol = safeFallbackCol_(headers, rawTitleCol, 1, claimed);
+  const detailCol = safeFallbackCol_(headers, rawDetailCol, 2, claimed);
+  const imgCol = safeFallbackCol_(headers, rawImgCol, 4, claimed);
+  const catCol = safeFallbackCol_(headers, rawCatCol, 5, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 6, claimed);
+  if (urlCol === -1) urlCol = safeFallbackCol_(headers, urlCol, 3, claimed);
+  if (dateCol === -1) dateCol = safeFallbackCol_(headers, dateCol, 7, claimed);
+  if (resolvedIdCol === -1) return { success: false, message: "ไม่พบคอลัมน์ ID ใน Sheet News" };
 
   // Older News sheets might lack PublishDate, URL, or Myanmar columns. Create on first edit.
   if (dateCol === -1 && payload.publishDate !== undefined) {
@@ -1656,18 +1742,24 @@ function handleUpdateNews(payload) {
 }
 
 function handleDeleteNews(payload) {
+  const id = String(payload.id == null ? "" : payload.id).trim();
+  if (!id) return { success: false, message: "ไม่พบรหัสข่าวสารที่ต้องการลบ" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("News");
   if (!sheet) return { success: false, message: "News sheet not found" };
 
-  const id = String(payload.id).trim();
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { success: false, message: "ไม่พบข่าวสารที่ต้องการลบ" };
 
   // FIX: resolve ID/Title columns from the header row instead of assuming A/B.
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const titleCol = headers.indexOf("title") !== -1 ? headers.indexOf("title") : headers.indexOf("appname");
+  const rawIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const rawTitleCol = findHeaderIndex_(headers, ["title", "appname", "name", "หัวข้อข่าว", "หัวข้อ", "ชื่อเรื่อง", "ชื่อแอป"]);
+  const claimed = [rawIdCol, rawTitleCol].filter(c => c !== -1);
+  const idCol = safeFallbackCol_(headers, rawIdCol, 0, claimed);
+  const titleCol = safeFallbackCol_(headers, rawTitleCol, 1, claimed);
+  if (idCol === -1) return { success: false, message: "ไม่พบคอลัมน์ ID ใน Sheet News" };
 
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][idCol]).trim() === id) {
@@ -1860,10 +1952,10 @@ function getAppsListUncached_(onlyActive) {
     }
 
     const allowedDepartments = allowedCol !== -1 ? parseAllowedDepartments_(row[allowedCol]) : [];
-    const url = urlCol !== -1 ? String(row[urlCol] || "") : "";
+    const url = urlCol !== -1 ? String(row[urlCol] || "").trim() : "";
     const type = typeCol !== -1 && String(row[typeCol] || "").trim() !== ""
       ? String(row[typeCol]).trim()
-      : (url.startsWith("http") ? "External" : "Internal");
+      : (/^https?:/i.test(url) ? "External" : "Internal");
 
     list.push({
       id: id,
@@ -1899,10 +1991,10 @@ function handleAddApp(payload) {
   const appNameMy = payload.appNameMy || "";
   const description = payload.description || "";
   const descriptionMy = payload.descriptionMy || "";
-  const url = payload.url || "";
+  const url = String(payload.url || "").trim();
   const icon = payload.icon || "layout-grid";
   const category = payload.category || "HR";
-  const type = payload.type || (url.startsWith("http") ? "External" : "Internal");
+  const type = payload.type || (/^https?:/i.test(url) ? "External" : "Internal");
   const status = payload.status || "Active";
   const allowedDepts = formatAllowedDepartments_(payload.allowedDepartments);
 
@@ -1930,28 +2022,39 @@ function handleAddApp(payload) {
 }
 
 function handleUpdateApp(payload) {
+  const id = String(payload.id == null ? "" : payload.id).trim();
+  if (!id) return { success: false, message: "ไม่พบรหัสแอปที่ต้องการแก้ไข" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("Apps");
   if (!sheet) return { success: false, message: "Apps sheet not found" };
 
-  const id = String(payload.id).trim();
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { success: false, message: "Apps sheet is empty" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : headers.indexOf("title"));
-  const descCol = headers.indexOf("description") !== -1 ? headers.indexOf("description") : headers.indexOf("detail");
-  const urlCol = headers.indexOf("url");
-  const iconCol = headers.indexOf("icon") !== -1 ? headers.indexOf("icon") : headers.indexOf("imageurl");
-  const catCol = headers.indexOf("category");
+  const rawIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const rawNameCol = findHeaderIndex_(headers, ["appname", "name", "title", "ชื่อแอป"]);
+  const rawDescCol = findHeaderIndex_(headers, ["description", "detail", "รายละเอียด", "คำอธิบาย"]);
+  const rawUrlCol = findHeaderIndex_(headers, ["url", "link", "ลิงก์"]);
+  const rawIconCol = findHeaderIndex_(headers, ["icon", "imageurl", "ไอคอน"]);
+  const rawCatCol = findHeaderIndex_(headers, ["category", "cat", "หมวดหมู่"]);
   let typeCol = headers.indexOf("type");
-  const statusCol = headers.indexOf("status");
+  const rawStatusCol = findHeaderIndex_(headers, ["status", "สถานะ"]);
   let nameMyCol = headers.indexOf("appnamemy");
   let descMyCol = headers.indexOf("descriptionmy");
   let allowedCol = headers.indexOf("alloweddepartments");
 
-  // Add missing columns on first edit of an old sheet.
+  const claimed = [rawIdCol, rawNameCol, rawDescCol, rawUrlCol, rawIconCol, rawCatCol, typeCol, rawStatusCol, nameMyCol, descMyCol, allowedCol].filter(c => c !== -1);
+  const idCol = safeFallbackCol_(headers, rawIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  const descCol = safeFallbackCol_(headers, rawDescCol, 2, claimed);
+  const urlCol = safeFallbackCol_(headers, rawUrlCol, 3, claimed);
+  const iconCol = safeFallbackCol_(headers, rawIconCol, 4, claimed);
+  const catCol = safeFallbackCol_(headers, rawCatCol, 5, claimed);
+  const statusCol = safeFallbackCol_(headers, rawStatusCol, 6, claimed);
+  if (idCol === -1) return { success: false, message: "ไม่พบคอลัมน์ ID ใน Sheet Apps" };
+
   if (typeCol === -1 && payload.type !== undefined) {
     typeCol = ensureColumn_(sheet, ["Type"]);
   }
@@ -2005,7 +2108,8 @@ function handleSaveAppPermissions(payload) {
   if (data.length <= 1) return { success: false, message: "Apps sheet is empty" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
+  const foundIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const idCol = foundIdCol !== -1 ? foundIdCol : 0;
   const rowById = {};
   for (let i = 1; i < data.length; i++) {
     const rowId = String(data[i][idCol] || "").trim();
@@ -2028,17 +2132,23 @@ function handleSaveAppPermissions(payload) {
 }
 
 function handleDeleteApp(payload) {
+  const id = String(payload.id == null ? "" : payload.id).trim();
+  if (!id) return { success: false, message: "ไม่พบรหัสแอปที่ต้องการลบ" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("Apps");
   if (!sheet) return { success: false, message: "Apps sheet not found" };
 
-  const id = String(payload.id).trim();
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { success: false, message: "ไม่พบแอปที่ต้องการลบ" };
 
   const headers = data[0].map(normalizeHeader_);
-  const idCol = headers.indexOf("id") !== -1 ? headers.indexOf("id") : 0;
-  const nameCol = headers.indexOf("appname") !== -1 ? headers.indexOf("appname") : (headers.indexOf("name") !== -1 ? headers.indexOf("name") : headers.indexOf("title"));
+  const rawIdCol = findHeaderIndex_(headers, ["id", "รหัส"]);
+  const rawNameCol = findHeaderIndex_(headers, ["appname", "name", "title", "ชื่อแอป"]);
+  const claimed = [rawIdCol, rawNameCol].filter(c => c !== -1);
+  const idCol = safeFallbackCol_(headers, rawIdCol, 0, claimed);
+  const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
+  if (idCol === -1) return { success: false, message: "ไม่พบคอลัมน์ ID ใน Sheet Apps" };
 
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][idCol]).trim() === id) {
@@ -2068,11 +2178,14 @@ function getUsersData(params) {
     const adminData = adminSheet.getDataRange().getValues();
     if (adminData.length > 1) {
       const aHeaders = adminData[0].map(normalizeHeader_);
-      const aEmpIdCol = aHeaders.indexOf("employeeid") !== -1 ? aHeaders.indexOf("employeeid") : 0;
-      const aStatusCol = aHeaders.indexOf("status") !== -1 ? aHeaders.indexOf("status") : 3;
+      const rawAEmpIdCol = aHeaders.indexOf("employeeid");
+      const rawAStatusCol = aHeaders.indexOf("status");
+      const aClaimed = [rawAEmpIdCol, rawAStatusCol].filter(c => c !== -1);
+      const aEmpIdCol = safeFallbackCol_(aHeaders, rawAEmpIdCol, 0, aClaimed);
+      const aStatusCol = safeFallbackCol_(aHeaders, rawAStatusCol, 3, aClaimed);
       for (let j = 1; j < adminData.length; j++) {
-        const aId = cleanId(adminData[j][aEmpIdCol]);
-        const aStatus = String(adminData[j][aStatusCol] || "active").trim().toLowerCase();
+        const aId = aEmpIdCol !== -1 ? cleanId(adminData[j][aEmpIdCol]) : "";
+        const aStatus = aStatusCol !== -1 ? String(adminData[j][aStatusCol] || "active").trim().toLowerCase() : "active";
         if (aId && aStatus === "active") {
           adminIds.add(aId.toLowerCase());
           if (/^\d+$/.test(aId)) adminIds.add(aId.replace(/^0+/, ""));
@@ -2089,7 +2202,8 @@ function getUsersData(params) {
   const rawPosCol = headers.indexOf("position");
   const rawPlantCol = headers.indexOf("plant");
   const rawStatusCol = headers.indexOf("status");
-  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+  const termsCol = headers.indexOf("termsacceptedat");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol, termsCol].filter(c => c !== -1);
 
   const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
   const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
@@ -2102,7 +2216,6 @@ function getUsersData(params) {
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const employeeId = empIdCol !== -1 ? cleanId(row[empIdCol]) : "";
-    // Skip formatted-but-empty rows
     if (!employeeId) continue;
 
     const isUserAdmin = adminIds.has(employeeId.toLowerCase()) ||
@@ -2268,6 +2381,7 @@ function handleAddUser(payload) {
 
   sheet.appendRow(newRow.map(safeCell_));
   try { sheet.getRange(sheet.getLastRow(), empIdCol + 1).setNumberFormat("@").setValue(safeCell_(employeeId)); } catch (e) {}
+  clearUserActiveCache_(employeeId);
 
   if (payload.isAdmin) {
     syncAdminRole_(ss, employeeId, name, true, payload.role || "Admin");
@@ -2303,7 +2417,8 @@ function handleUpdateUser(payload) {
   const rawPosCol = headers.indexOf("position");
   const rawPlantCol = headers.indexOf("plant");
   const rawStatusCol = headers.indexOf("status");
-  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol].filter(c => c !== -1);
+  const termsCol = headers.indexOf("termsacceptedat");
+  const claimed = [pinCol, rawEmpIdCol, rawNameCol, rawDeptCol, rawPosCol, rawPlantCol, rawStatusCol, termsCol].filter(c => c !== -1);
 
   const empIdCol = safeFallbackCol_(headers, rawEmpIdCol, 0, claimed);
   const nameCol = safeFallbackCol_(headers, rawNameCol, 1, claimed);
@@ -2433,6 +2548,8 @@ function handleUnlockUser(payload) {
 
 function handleToggleStatus(sheetName, id, status, adminId) {
   if (["News", "Apps"].indexOf(sheetName) === -1) return { success: false, message: "Invalid sheet" };
+  const targetId = String(id == null ? "" : id).trim();
+  if (!targetId) return { success: false, message: "ไม่พบรหัสข้อมูลที่ต้องการเปลี่ยนสถานะ" };
   if (["active", "inactive"].indexOf(String(status).toLowerCase()) === -1) return { success: false, message: "สถานะไม่ถูกต้อง" };
   const ss = getDB();
   const sheet = ss.getSheetByName(sheetName);
@@ -2451,10 +2568,10 @@ function handleToggleStatus(sheetName, id, status, adminId) {
   }
 
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][idCol]).trim() === String(id).trim()) {
+    if (String(data[i][idCol]).trim() === targetId) {
       const rowIndex = i + 1;
       sheet.getRange(rowIndex, statusCol + 1).setValue(status);
-      recordAdminLog(adminId, `Toggle ${sheetName} Status`, `Changed status of ${sheetName} ID ${id} to ${status}`);
+      recordAdminLog(adminId, `Toggle ${sheetName} Status`, `Changed status of ${sheetName} ID ${targetId} to ${status}`);
       if (sheetName === "News") clearNewsCache_();
       if (sheetName === "Apps") clearAppsCache_();
       return { success: true, message: `เปลี่ยนสถานะเป็น ${status} สำเร็จ` };
@@ -2566,11 +2683,13 @@ function getContactRequestsData(params) {
 }
 
 function handleUpdateContactStatus(payload) {
+  const id = String(payload.id == null ? "" : payload.id).trim();
+  if (!id) return { success: false, message: "ไม่พบรหัสรายการที่ต้องการแก้ไข" };
+
   const ss = getDB();
   const sheet = ss.getSheetByName("ContactRequest");
   if (!sheet) return { success: false, message: "ContactRequest sheet not found" };
 
-  const id = String(payload.id).trim();
   const newStatus = payload.status || "In Progress";
   if (CONTACT_STATUSES.indexOf(newStatus) === -1) return { success: false, message: "สถานะไม่ถูกต้อง" };
   const data = sheet.getDataRange().getValues();
@@ -2614,7 +2733,7 @@ function getLoginLogsData(params) {
   const list = [];
   readLastRows_(sheet, LOG_READ_LIMIT).forEach(row => {
     const dateTime = formatDateString(row[0]);
-    const employeeId = String(row[1] || "").trim();
+    const employeeId = cleanId(row[1]);
     if (!dateTime && !employeeId) return;
     list.push({
       dateTime: dateTime,
@@ -2709,8 +2828,8 @@ function setupInitialDatabase() {
     usersSheet = ss.insertSheet("Users");
     usersSheet.appendRow(SHEET_HEADERS.Users);
     // ข้อมูลตัวอย่างเท่านั้น (PIN เริ่มต้น 1234) — เปลี่ยน PIN และแก้รายชื่อจริงใน Sheet ทันทีหลังติดตั้ง
-    usersSheet.appendRow(["10001", "Admin ตัวอย่าง", "งานไอที", "IT Support", "Tasaki", hashPin_("10001", "1234"), "Active"]);
-    usersSheet.appendRow(["10002", "พนักงาน ตัวอย่าง", "แผนกประกอบแอร์", "พนักงาน", "Tasaki", hashPin_("10002", "1234"), "Active"]);
+    usersSheet.appendRow(["10001", "Admin ตัวอย่าง", "งานไอที", "IT Support", "Tasaki", hashPin_("10001", "1234"), "Active", ""]);
+    usersSheet.appendRow(["10002", "พนักงาน ตัวอย่าง", "แผนกประกอบแอร์", "พนักงาน", "Tasaki", hashPin_("10002", "1234"), "Active", ""]);
     formatHeaderRow(usersSheet);
   }
 
@@ -2858,9 +2977,6 @@ function formatDateString(val) {
   return String(val);
 }
 
-// ============================================================================
-// AUTO-ARCHIVE OLD LOGS (LoginLog & LogAdmin)
-// ============================================================================
 function getConfiguredRetentionMonths_(overrideMonths) {
   const props = PropertiesService.getScriptProperties();
   const raw = overrideMonths !== undefined && overrideMonths !== null && overrideMonths !== ""
@@ -3016,7 +3132,6 @@ function runMonthlyLogArchive() {
   }
 }
 
-// รันจาก Apps Script Editor หรือปุ่มในหน้า Admin เพื่อเปิดใช้งาน Auto-Archive รายเดือน (ทุกวันที่ 1 เวลา 02:00 น.)
 function setupMonthlyLogArchiveTrigger(monthsToKeep) {
   const months = getConfiguredRetentionMonths_(monthsToKeep);
   PropertiesService.getScriptProperties().setProperty("LOG_RETENTION_MONTHS", String(months));
